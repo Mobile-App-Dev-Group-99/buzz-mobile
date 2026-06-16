@@ -5,6 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ResultsScreen from './screens/ResultsScreen';
 import MessagesScreen from './screens/MessagesScreen';
+import ProfileScreen from './screens/ProfileScreen';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -126,15 +127,6 @@ function HomeScreen() {
   );
 }
 
-function ProfileScreen() {
-  return (
-    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: 40 }}>👤</Text>
-      <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 10, color: COLORS.textPrimary }}>Profile Screen</Text>
-      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>Coming soon</Text>
-    </View>
-  );
-}
 
 const Tab = createBottomTabNavigator();
 
