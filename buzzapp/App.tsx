@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ResultsScreen from './screens/ResultsScreen';
+import MessagesScreen from './screens/MessagesScreen';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -121,16 +122,6 @@ function HomeScreen() {
         </View>
         <View style={{ height: 30 }} />
       </ScrollView>
-    </View>
-  );
-}
-
-function MessagesScreen() {
-  return (
-    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: 40 }}>💬</Text>
-      <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 10, color: COLORS.textPrimary }}>Messages Screen</Text>
-      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>Coming soon</Text>
     </View>
   );
 }
