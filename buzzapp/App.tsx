@@ -3,24 +3,15 @@ import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-nati
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import NotificationsScreen from './screens/NotificationsScreen';
+import ResultsScreen from './screens/ResultsScreen';
 
-// ── Colors ──────────────────────────────────────────
 const COLORS = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#BA7517',
-  amberLight: '#FAEEDA',
-  red: '#A32D2D',
-  redLight: '#FCEBEB',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#888888',
+  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
+  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
+  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
+  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
 };
 
-// ── Mock Data ────────────────────────────────────────
 const MOCK_WEEK = [
   { day: 'Mon', status: 'present' },
   { day: 'Tue', status: 'present' },
@@ -46,13 +37,10 @@ function getDotLabel(status: string) {
   return '–';
 }
 
-// ── Home Screen ──────────────────────────────────────
 function HomeScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
@@ -77,8 +65,6 @@ function HomeScreen() {
           </TouchableOpacity>
         </View>
       </View>
-
-      {/* Body */}
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.notifCard}>
           <View style={[styles.notifIcon, { backgroundColor: COLORS.greenLight }]}>
@@ -90,7 +76,6 @@ function HomeScreen() {
           </View>
           <Text style={styles.notifTime}>07:24</Text>
         </View>
-
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>ATTENDANCE</Text>
@@ -109,7 +94,6 @@ function HomeScreen() {
             </View>
           </View>
         </View>
-
         <View style={styles.calCard}>
           <Text style={styles.calTitle}>THIS WEEK</Text>
           <View style={styles.calRow}>
@@ -123,7 +107,6 @@ function HomeScreen() {
             ))}
           </View>
         </View>
-
         <View style={styles.streakCard}>
           <View style={styles.streakIcon}>
             <Text style={{ fontSize: 22 }}>🔥</Text>
@@ -138,17 +121,6 @@ function HomeScreen() {
         </View>
         <View style={{ height: 30 }} />
       </ScrollView>
-    </View>
-  );
-}
-
-// ── Placeholder screens ──────────────────────────────
-function ResultsScreen() {
-  return (
-    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: 40 }}>📋</Text>
-      <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 10, color: COLORS.textPrimary }}>Results Screen</Text>
-      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>Coming soon</Text>
     </View>
   );
 }
@@ -173,7 +145,6 @@ function ProfileScreen() {
   );
 }
 
-// ── Tab Navigator ────────────────────────────────────
 const Tab = createBottomTabNavigator();
 
 export default function App() {
@@ -228,7 +199,6 @@ export default function App() {
   );
 }
 
-// ── Styles ───────────────────────────────────────────
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.gray },
   header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
