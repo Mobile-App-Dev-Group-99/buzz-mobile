@@ -1,5 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import NotificationsScreen from './screens/NotificationsScreen';
 
 // ── Colors ──────────────────────────────────────────
 const COLORS = {
@@ -17,10 +20,7 @@ const COLORS = {
   textSecondary: '#888888',
 };
 
-// ── Mock Data (replace with real API later) ──────────
-const MOCK_CHILD = { name: 'Kofi', class: 'SHS 2B', school: 'Prempeh Academy' };
-const MOCK_STATS = { attendance: '94%', streak: 12 };
-const MOCK_LATEST = { status: 'ARRIVED', time: '7:24 AM', gate: 'Gate 1' };
+// ── Mock Data ────────────────────────────────────────
 const MOCK_WEEK = [
   { day: 'Mon', status: 'present' },
   { day: 'Tue', status: 'present' },
@@ -30,7 +30,6 @@ const MOCK_WEEK = [
   { day: 'Sat', status: 'empty' },
 ];
 
-// ── Dot color helper ─────────────────────────────────
 function getDotColor(status: string) {
   if (status === 'present') return COLORS.green;
   if (status === 'late') return COLORS.amber;
@@ -47,13 +46,13 @@ function getDotLabel(status: string) {
   return '–';
 }
 
-// ── Main App ─────────────────────────────────────────
-export default function App() {
+// ── Home Screen ──────────────────────────────────────
+function HomeScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
 
-      {/* ── Header ── */}
+      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
@@ -67,11 +66,8 @@ export default function App() {
             <View style={styles.bellDot} />
           </View>
         </View>
-
         <Text style={styles.greeting}>Good morning, Mrs. Mensah 👋</Text>
         <Text style={styles.greetingSub}>Sunday, 15 June 2026</Text>
-
-        {/* Child switcher */}
         <View style={styles.childSwitcher}>
           <TouchableOpacity style={[styles.childTab, styles.childTabActive]}>
             <Text style={styles.childTabActiveText}>Kofi · SHS 2B</Text>
@@ -82,26 +78,23 @@ export default function App() {
         </View>
       </View>
 
-      {/* ── Body ── */}
+      {/* Body */}
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-
-        {/* Latest notification card */}
         <View style={styles.notifCard}>
           <View style={[styles.notifIcon, { backgroundColor: COLORS.greenLight }]}>
             <Text style={styles.notifIconText}>🚶</Text>
           </View>
           <View style={styles.notifBody}>
             <Text style={styles.notifTitle}>Kofi arrived at school</Text>
-            <Text style={styles.notifSub}>{MOCK_LATEST.gate} · {MOCK_LATEST.time} — On time</Text>
+            <Text style={styles.notifSub}>Gate 1 · 7:24 AM — On time</Text>
           </View>
-          <Text style={styles.notifTime}>{MOCK_LATEST.time}</Text>
+          <Text style={styles.notifTime}>07:24</Text>
         </View>
 
-        {/* Stats row */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>ATTENDANCE</Text>
-            <Text style={styles.statVal}>{MOCK_STATS.attendance}</Text>
+            <Text style={styles.statVal}>94%</Text>
             <Text style={styles.statSub}>This term</Text>
             <View style={[styles.badge, { backgroundColor: COLORS.greenLight }]}>
               <Text style={[styles.badgeText, { color: COLORS.greenDark }]}>Excellent</Text>
@@ -109,7 +102,7 @@ export default function App() {
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>STREAK</Text>
-            <Text style={styles.statVal}>{MOCK_STATS.streak}</Text>
+            <Text style={styles.statVal}>12</Text>
             <Text style={styles.statSub}>Days on time</Text>
             <View style={[styles.badge, { backgroundColor: COLORS.greenLight }]}>
               <Text style={[styles.badgeText, { color: COLORS.greenDark }]}>Personal best</Text>
@@ -117,7 +110,6 @@ export default function App() {
           </View>
         </View>
 
-        {/* Weekly calendar */}
         <View style={styles.calCard}>
           <Text style={styles.calTitle}>THIS WEEK</Text>
           <View style={styles.calRow}>
@@ -132,7 +124,6 @@ export default function App() {
           </View>
         </View>
 
-        {/* Streak card */}
         <View style={styles.streakCard}>
           <View style={styles.streakIcon}>
             <Text style={{ fontSize: 22 }}>🔥</Text>
@@ -145,36 +136,101 @@ export default function App() {
             <Text style={styles.streakBadgeText}>🏅 Badge</Text>
           </View>
         </View>
-
         <View style={{ height: 30 }} />
       </ScrollView>
-
-      {/* ── Bottom Nav ── */}
-      <View style={styles.bottomNav}>
-        {[
-          { icon: '🏠', label: 'Home', active: true },
-          { icon: '🔔', label: 'Alerts', active: false },
-          { icon: '📋', label: 'Results', active: false },
-          { icon: '💬', label: 'Messages', active: false },
-          { icon: '👤', label: 'Profile', active: false },
-        ].map((item) => (
-          <TouchableOpacity key={item.label} style={styles.navBtn}>
-            <Text style={styles.navIcon}>{item.icon}</Text>
-            <Text style={[styles.navLabel, item.active && { color: COLORS.green }]}>
-              {item.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
     </View>
   );
 }
 
-// ── Styles ────────────────────────────────────────────
+// ── Placeholder screens ──────────────────────────────
+function ResultsScreen() {
+  return (
+    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ fontSize: 40 }}>📋</Text>
+      <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 10, color: COLORS.textPrimary }}>Results Screen</Text>
+      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>Coming soon</Text>
+    </View>
+  );
+}
+
+function MessagesScreen() {
+  return (
+    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ fontSize: 40 }}>💬</Text>
+      <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 10, color: COLORS.textPrimary }}>Messages Screen</Text>
+      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>Coming soon</Text>
+    </View>
+  );
+}
+
+function ProfileScreen() {
+  return (
+    <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ fontSize: 40 }}>👤</Text>
+      <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 10, color: COLORS.textPrimary }}>Profile Screen</Text>
+      <Text style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 4 }}>Coming soon</Text>
+    </View>
+  );
+}
+
+// ── Tab Navigator ────────────────────────────────────
+const Tab = createBottomTabNavigator();
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: {
+            backgroundColor: COLORS.white,
+            borderTopWidth: 0.5,
+            borderTopColor: '#E0DDD5',
+            paddingBottom: 10,
+            paddingTop: 6,
+            height: 65,
+          },
+          tabBarActiveTintColor: COLORS.green,
+          tabBarInactiveTintColor: '#ccc',
+          tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
+        }}
+      >
+        <Tab.Screen
+          name="Home"
+          component={HomeScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text> }}
+        />
+        <Tab.Screen
+          name="Alerts"
+          component={NotificationsScreen}
+          options={{
+            tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🔔</Text>,
+            tabBarBadge: 2,
+          }}
+        />
+        <Tab.Screen
+          name="Results"
+          component={ResultsScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text> }}
+        />
+        <Tab.Screen
+          name="Messages"
+          component={MessagesScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>💬</Text> }}
+        />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+        />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
+
+// ── Styles ───────────────────────────────────────────
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.gray },
-
-  // Header
   header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -191,11 +247,7 @@ const styles = StyleSheet.create({
   childTabActive: { backgroundColor: COLORS.green },
   childTabText: { fontSize: 12, color: '#aaa', fontWeight: '500' },
   childTabActiveText: { fontSize: 12, color: COLORS.white, fontWeight: '600' },
-
-  // Body
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-
-  // Notif card
   notifCard: { backgroundColor: COLORS.white, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12, borderWidth: 0.5, borderColor: '#E0DDD5' },
   notifIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   notifIconText: { fontSize: 18 },
@@ -203,8 +255,6 @@ const styles = StyleSheet.create({
   notifTitle: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
   notifSub: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
   notifTime: { fontSize: 11, color: '#ccc' },
-
-  // Stats
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   statCard: { flex: 1, backgroundColor: COLORS.white, borderRadius: 12, padding: 14, borderWidth: 0.5, borderColor: '#E0DDD5' },
   statLabel: { fontSize: 10, color: COLORS.textSecondary, fontWeight: '600', letterSpacing: 0.5, marginBottom: 4 },
@@ -212,8 +262,6 @@ const styles = StyleSheet.create({
   statSub: { fontSize: 11, color: COLORS.textSecondary, marginBottom: 6 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20 },
   badgeText: { fontSize: 10, fontWeight: '600' },
-
-  // Calendar
   calCard: { backgroundColor: COLORS.white, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 0.5, borderColor: '#E0DDD5' },
   calTitle: { fontSize: 10, fontWeight: '700', color: COLORS.textSecondary, letterSpacing: 0.6, marginBottom: 10 },
   calRow: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -221,8 +269,6 @@ const styles = StyleSheet.create({
   calDayLabel: { fontSize: 10, color: '#bbb' },
   calDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   calDotText: { fontSize: 11, fontWeight: '700', color: COLORS.white },
-
-  // Streak
   streakCard: { backgroundColor: COLORS.dark, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   streakIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(29,158,117,0.2)', alignItems: 'center', justifyContent: 'center' },
   streakBody: { flex: 1 },
@@ -230,10 +276,4 @@ const styles = StyleSheet.create({
   streakSub: { fontSize: 11, color: '#777', marginTop: 2 },
   streakBadge: { backgroundColor: COLORS.green, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   streakBadgeText: { fontSize: 11, fontWeight: '700', color: COLORS.white },
-
-  // Bottom nav
-  bottomNav: { backgroundColor: COLORS.white, borderTopWidth: 0.5, borderTopColor: '#E0DDD5', flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 10, paddingBottom: 20 },
-  navBtn: { alignItems: 'center', gap: 3 },
-  navIcon: { fontSize: 22 },
-  navLabel: { fontSize: 10, color: '#ccc', fontWeight: '600' },
 });
