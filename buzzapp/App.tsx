@@ -9,6 +9,7 @@ import MessagesScreen from './screens/MessagesScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import LoginScreen from './screens/LoginScreen';
 import GateScanScreen from './screens/gate/GateScanScreen';
+import TeacherHomeScreen from './screens/teacher/TeacherHomeScreen';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -190,6 +191,11 @@ export default function App() {
           component={GateScanScreen}
           options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🔍</Text> }}
         />
+        <Tab.Screen
+  name="Teacher"
+  component={TeacherHomeScreen}
+  options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎓</Text> }}
+/>
       </Tab.Navigator>
     </NavigationContainer>
   );
