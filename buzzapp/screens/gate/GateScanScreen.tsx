@@ -1,0 +1,354 @@
+import { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, Animated } from 'react-native';
+
+type ScanState = 'idle' | 'scanning' | 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning';
+
+const COLORS = {
+  green: '#1D9E75',
+  greenDark: '#0F6E56',
+  red: '#A32D2D',
+  redDark: '#7A1F1F',
+  amber: '#BA7517',
+  amberDark: '#8A5510',
+  dark: '#1a1a18',
+  white: '#ffffff',
+  gray: '#F7F6F2',
+};
+
+// Mock scan results — replace with real API later
+const MOCK_RESULTS = {
+  matched: {
+    studentName: 'Kofi Mensah',
+    studentCode: 'BZ-2041',
+    className: 'SHS 2B',
+    eventType: 'ARRIVAL',
+    status: 'PRESENT',
+    time: '7:24 AM',
+    photoInitials: 'KM',
+  },
+  late: {
+    studentName: 'Ama Boateng',
+    studentCode: 'BZ-1823',
+    className: 'JHS 3A',
+    eventType: 'ARRIVAL',
+    status: 'LATE',
+    time: '9:45 AM',
+    photoInitials: 'AB',
+  },
+  exeat: {
+    studentName: 'Akua Asante',
+    studentCode: 'BZ-2099',
+    className: 'SHS 3C',
+    eventType: 'DEPARTURE',
+    status: 'EXEAT_WARNING',
+    time: '2:00 PM',
+    photoInitials: 'AA',
+  },
+};
+
+export default function GateScanScreen() {
+  const [scanState, setScanState] = useState<ScanState>('idle');
+  const [currentResult, setCurrentResult] = useState(MOCK_RESULTS.matched);
+  const [pulseAnim] = useState(new Animated.Value(1));
+  const [fadeAnim] = useState(new Animated.Value(0));
+
+  // Pulse animation for idle state
+  useEffect(() => {
+    if (scanState === 'idle') {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, { toValue: 1.1, duration: 1000, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+        ])
+      ).start();
+    } else {
+      pulseAnim.stopAnimation();
+      pulseAnim.setValue(1);
+    }
+  }, [scanState]);
+
+  // Fade in on result
+  useEffect(() => {
+    if (scanState !== 'idle' && scanState !== 'scanning') {
+      Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+    } else {
+      fadeAnim.setValue(0);
+    }
+  }, [scanState]);
+
+  // Auto reset after 4 seconds
+  useEffect(() => {
+    if (scanState === 'matched' || scanState === 'unknown' || 
+        scanState === 'duplicate' || scanState === 'late' || 
+        scanState === 'exeat_warning') {
+      const timer = setTimeout(() => {
+        setScanState('idle');
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [scanState]);
+
+  function simulateScan(type: 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning') {
+    setScanState('scanning');
+    setTimeout(() => {
+      if (type === 'late') setCurrentResult(MOCK_RESULTS.late);
+      else if (type === 'exeat_warning') setCurrentResult(MOCK_RESULTS.exeat);
+      else setCurrentResult(MOCK_RESULTS.matched);
+      setScanState(type);
+    }, 1500);
+  }
+
+  function getBgColor() {
+    switch (scanState) {
+      case 'matched': return COLORS.green;
+      case 'late': return COLORS.amber;
+      case 'unknown': return COLORS.red;
+      case 'duplicate': return COLORS.amber;
+      case 'exeat_warning': return COLORS.red;
+      case 'scanning': return COLORS.dark;
+      default: return COLORS.dark;
+    }
+  }
+
+  function getLedColor() {
+    switch (scanState) {
+      case 'matched': return '#00FF88';
+      case 'late': return '#FFB800';
+      case 'unknown': return '#FF3B3B';
+      case 'duplicate': return '#FFB800';
+      case 'exeat_warning': return '#FF3B3B';
+      case 'scanning': return '#888';
+      default: return '#444';
+    }
+  }
+
+  function getStatusMessage() {
+    switch (scanState) {
+      case 'matched': return 'ARRIVED ✓';
+      case 'late': return 'LATE ARRIVAL ⏰';
+      case 'unknown': return 'UNKNOWN FINGERPRINT';
+      case 'duplicate': return 'ALREADY SCANNED';
+      case 'exeat_warning': return 'NO APPROVED EXEAT ⚠️';
+      case 'scanning': return 'SCANNING...';
+      default: return 'PLACE THUMB ON SCANNER';
+    }
+  }
+
+  return (
+    <View style={[styles.root, { backgroundColor: getBgColor() }]}>
+
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={styles.logoMark}>
+            <Text style={styles.logoIcon}>👆</Text>
+          </View>
+          <View>
+            <Text style={styles.logoText}>BuzzApp Gate Terminal</Text>
+            <Text style={styles.schoolName}>Prempeh Academy · Gate 1</Text>
+          </View>
+        </View>
+        <View style={styles.headerRight}>
+          <View style={[styles.led, { backgroundColor: getLedColor(), shadowColor: getLedColor() }]} />
+          <Text style={styles.timeText}>7:24 AM</Text>
+        </View>
+      </View>
+
+      {/* Main content */}
+      <View style={styles.body}>
+
+        {/* IDLE STATE */}
+        {scanState === 'idle' && (
+          <View style={styles.idleContainer}>
+            <Animated.View style={[styles.fingerWrap, { transform: [{ scale: pulseAnim }] }]}>
+              <View style={styles.fingerOuter}>
+                <View style={styles.fingerInner}>
+                  <Text style={styles.fingerEmoji}>👆</Text>
+                </View>
+              </View>
+            </Animated.View>
+            <Text style={styles.idleTitle}>Ready to Scan</Text>
+            <Text style={styles.idleSub}>Place thumb on the fingerprint scanner</Text>
+          </View>
+        )}
+
+        {/* SCANNING STATE */}
+        {scanState === 'scanning' && (
+          <View style={styles.idleContainer}>
+            <View style={styles.fingerWrap}>
+              <View style={[styles.fingerOuter, { borderColor: 'rgba(255,255,255,0.5)' }]}>
+                <View style={styles.fingerInner}>
+                  <Text style={styles.fingerEmoji}>👆</Text>
+                </View>
+              </View>
+            </View>
+            <Text style={styles.idleTitle}>Scanning...</Text>
+            <Text style={styles.idleSub}>Matching fingerprint — please wait</Text>
+          </View>
+        )}
+
+        {/* MATCHED / RESULT STATE */}
+        {(scanState === 'matched' || scanState === 'late') && (
+          <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
+            {/* Student photo */}
+            <View style={styles.photoWrap}>
+              <View style={styles.photo}>
+                <Text style={styles.photoText}>{currentResult.photoInitials}</Text>
+              </View>
+              <View style={[styles.photoBadge, { backgroundColor: scanState === 'late' ? COLORS.amberDark : COLORS.greenDark }]}>
+                <Text style={styles.photoBadgeText}>{scanState === 'late' ? '⏰' : '✓'}</Text>
+              </View>
+            </View>
+
+            {/* Student info */}
+            <Text style={styles.studentName}>{currentResult.studentName}</Text>
+            <Text style={styles.studentClass}>{currentResult.className} · {currentResult.studentCode}</Text>
+
+            {/* Status banner */}
+            <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.2)' }]}>
+              <Text style={styles.statusBannerText}>{getStatusMessage()}</Text>
+              <Text style={styles.statusTime}>{currentResult.time}</Text>
+            </View>
+
+            {/* Event type */}
+            <View style={styles.eventRow}>
+              <View style={styles.eventBadge}>
+                <Text style={styles.eventBadgeText}>
+                  {currentResult.eventType === 'ARRIVAL' ? '🚶 ARRIVAL' : '🚪 DEPARTURE'}
+                </Text>
+              </View>
+              <Text style={styles.notifText}>📱 Parent notified</Text>
+            </View>
+          </Animated.View>
+        )}
+
+        {/* UNKNOWN FINGERPRINT */}
+        {scanState === 'unknown' && (
+          <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
+            <View style={[styles.photoWrap]}>
+              <View style={[styles.photo, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
+                <Text style={{ fontSize: 40 }}>❓</Text>
+              </View>
+            </View>
+            <Text style={styles.studentName}>Unknown Fingerprint</Text>
+            <Text style={styles.studentClass}>No match found in database</Text>
+            <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
+              <Text style={styles.statusBannerText}>⚠️ GATE ATTENDANT — PLEASE CHECK</Text>
+            </View>
+            <Text style={styles.alertNote}>Admin has been notified · Do not allow entry</Text>
+          </Animated.View>
+        )}
+
+        {/* DUPLICATE SCAN */}
+        {scanState === 'duplicate' && (
+          <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
+            <View style={styles.photoWrap}>
+              <View style={styles.photo}>
+                <Text style={styles.photoText}>{currentResult.photoInitials}</Text>
+              </View>
+            </View>
+            <Text style={styles.studentName}>{currentResult.studentName}</Text>
+            <Text style={styles.studentClass}>{currentResult.className}</Text>
+            <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.2)' }]}>
+              <Text style={styles.statusBannerText}>⟳ ALREADY SCANNED TODAY</Text>
+            </View>
+            <Text style={styles.alertNote}>Scanned within the last 15 minutes · Ignored</Text>
+          </Animated.View>
+        )}
+
+        {/* EXEAT WARNING */}
+        {scanState === 'exeat_warning' && (
+          <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
+            <View style={styles.photoWrap}>
+              <View style={[styles.photo, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
+                <Text style={{ fontSize: 40 }}>🚫</Text>
+              </View>
+            </View>
+            <Text style={styles.studentName}>{currentResult.studentName}</Text>
+            <Text style={styles.studentClass}>{currentResult.className}</Text>
+            <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
+              <Text style={styles.statusBannerText}>⚠️ NO APPROVED EXEAT ON RECORD</Text>
+            </View>
+            <Text style={styles.alertNote}>Do not allow exit · Contact house master</Text>
+          </Animated.View>
+        )}
+
+      </View>
+
+      {/* Demo buttons — remove in production */}
+      <View style={styles.demoBar}>
+        <Text style={styles.demoLabel}>DEMO — Simulate scan:</Text>
+        <View style={styles.demoButtons}>
+          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.green }]} onPress={() => simulateScan('matched')}>
+            <Text style={styles.demoBtnText}>✓ Match</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('late')}>
+            <Text style={styles.demoBtnText}>⏰ Late</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('unknown')}>
+            <Text style={styles.demoBtnText}>❓ Unknown</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('duplicate')}>
+            <Text style={styles.demoBtnText}>⟳ Duplicate</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('exeat_warning')}>
+            <Text style={styles.demoBtnText}>🚫 No Exeat</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+
+  // Header
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 50, paddingHorizontal: 20, paddingBottom: 16 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logoMark: { width: 32, height: 32, borderRadius: 8, backgroundColor: '#1D9E75', alignItems: 'center', justifyContent: 'center' },
+  logoIcon: { fontSize: 16 },
+  logoText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.9)' },
+  schoolName: { fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 1 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  led: { width: 14, height: 14, borderRadius: 7, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.8, shadowRadius: 8, elevation: 5 },
+  timeText: { fontSize: 13, color: 'rgba(255,255,255,0.6)', fontVariant: ['tabular-nums'] },
+
+  // Body
+  body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+
+  // Idle
+  idleContainer: { alignItems: 'center', gap: 16 },
+  fingerWrap: { marginBottom: 8 },
+  fingerOuter: { width: 140, height: 140, borderRadius: 70, borderWidth: 3, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  fingerInner: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
+  fingerEmoji: { fontSize: 48 },
+  idleTitle: { fontSize: 22, fontWeight: '700', color: COLORS.white },
+  idleSub: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center' },
+
+  // Result
+  resultContainer: { alignItems: 'center', gap: 12, width: '100%' },
+  photoWrap: { position: 'relative', marginBottom: 4 },
+  photo: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.4)' },
+  photoText: { fontSize: 32, fontWeight: '700', color: COLORS.white },
+  photoBadge: { position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: COLORS.white },
+  photoBadgeText: { fontSize: 12 },
+  studentName: { fontSize: 28, fontWeight: '700', color: COLORS.white, textAlign: 'center' },
+  studentClass: { fontSize: 14, color: 'rgba(255,255,255,0.7)', textAlign: 'center' },
+  statusBanner: { borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, alignItems: 'center', width: '100%' },
+  statusBannerText: { fontSize: 15, fontWeight: '700', color: COLORS.white, letterSpacing: 0.5 },
+  statusTime: { fontSize: 13, color: 'rgba(255,255,255,0.7)', marginTop: 4 },
+  eventRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  eventBadge: { backgroundColor: 'rgba(0,0,0,0.2)', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
+  eventBadgeText: { fontSize: 12, fontWeight: '600', color: COLORS.white },
+  notifText: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
+  alertNote: { fontSize: 12, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginTop: 4 },
+
+  // Demo bar
+  demoBar: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 12, paddingBottom: 24 },
+  demoLabel: { fontSize: 10, color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginBottom: 8, fontWeight: '600', letterSpacing: 0.5 },
+  demoButtons: { flexDirection: 'row', gap: 6, justifyContent: 'center', flexWrap: 'wrap' },
+  demoBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
+  demoBtnText: { fontSize: 11, fontWeight: '600', color: COLORS.white },
+});
