@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, Animated } from 'react-native';
 
-type ScanState = 'idle' | 'scanning' | 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning';
+type ScanState = 'idle' | 'scanning' | 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed';
 
 const COLORS = {
   green: '#1D9E75',
@@ -10,12 +10,12 @@ const COLORS = {
   redDark: '#7A1F1F',
   amber: '#BA7517',
   amberDark: '#8A5510',
+  blue: '#185FA5',
   dark: '#1a1a18',
   white: '#ffffff',
   gray: '#F7F6F2',
 };
 
-// Mock scan results — replace with real API later
 const MOCK_RESULTS = {
   matched: {
     studentName: 'Kofi Mensah',
@@ -44,6 +44,15 @@ const MOCK_RESULTS = {
     time: '2:00 PM',
     photoInitials: 'AA',
   },
+  departed: {
+    studentName: 'Fiifi Owusu',
+    studentCode: 'BZ-2150',
+    className: 'SHS 2A',
+    eventType: 'DEPARTURE',
+    status: 'DEPARTED',
+    time: '3:12 PM',
+    photoInitials: 'FO',
+  },
 };
 
 export default function GateScanScreen() {
@@ -52,7 +61,6 @@ export default function GateScanScreen() {
   const [pulseAnim] = useState(new Animated.Value(1));
   const [fadeAnim] = useState(new Animated.Value(0));
 
-  // Pulse animation for idle state
   useEffect(() => {
     if (scanState === 'idle') {
       Animated.loop(
@@ -67,7 +75,6 @@ export default function GateScanScreen() {
     }
   }, [scanState]);
 
-  // Fade in on result
   useEffect(() => {
     if (scanState !== 'idle' && scanState !== 'scanning') {
       Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
@@ -76,11 +83,10 @@ export default function GateScanScreen() {
     }
   }, [scanState]);
 
-  // Auto reset after 4 seconds
   useEffect(() => {
-    if (scanState === 'matched' || scanState === 'unknown' || 
-        scanState === 'duplicate' || scanState === 'late' || 
-        scanState === 'exeat_warning') {
+    if (scanState === 'matched' || scanState === 'unknown' ||
+      scanState === 'duplicate' || scanState === 'late' ||
+      scanState === 'exeat_warning' || scanState === 'departed') {
       const timer = setTimeout(() => {
         setScanState('idle');
       }, 4000);
@@ -88,11 +94,12 @@ export default function GateScanScreen() {
     }
   }, [scanState]);
 
-  function simulateScan(type: 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning') {
+  function simulateScan(type: 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed') {
     setScanState('scanning');
     setTimeout(() => {
       if (type === 'late') setCurrentResult(MOCK_RESULTS.late);
       else if (type === 'exeat_warning') setCurrentResult(MOCK_RESULTS.exeat);
+      else if (type === 'departed') setCurrentResult(MOCK_RESULTS.departed);
       else setCurrentResult(MOCK_RESULTS.matched);
       setScanState(type);
     }, 1500);
@@ -105,6 +112,7 @@ export default function GateScanScreen() {
       case 'unknown': return COLORS.red;
       case 'duplicate': return COLORS.amber;
       case 'exeat_warning': return COLORS.red;
+      case 'departed': return COLORS.blue;
       case 'scanning': return COLORS.dark;
       default: return COLORS.dark;
     }
@@ -117,6 +125,7 @@ export default function GateScanScreen() {
       case 'unknown': return '#FF3B3B';
       case 'duplicate': return '#FFB800';
       case 'exeat_warning': return '#FF3B3B';
+      case 'departed': return '#4A90D9';
       case 'scanning': return '#888';
       default: return '#444';
     }
@@ -129,6 +138,7 @@ export default function GateScanScreen() {
       case 'unknown': return 'UNKNOWN FINGERPRINT';
       case 'duplicate': return 'ALREADY SCANNED';
       case 'exeat_warning': return 'NO APPROVED EXEAT ⚠️';
+      case 'departed': return 'DEPARTED 🚪';
       case 'scanning': return 'SCANNING...';
       default: return 'PLACE THUMB ON SCANNER';
     }
@@ -187,30 +197,29 @@ export default function GateScanScreen() {
           </View>
         )}
 
-        {/* MATCHED / RESULT STATE */}
-        {(scanState === 'matched' || scanState === 'late') && (
+        {/* MATCHED / LATE / DEPARTED */}
+        {(scanState === 'matched' || scanState === 'late' || scanState === 'departed') && (
           <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
-            {/* Student photo */}
             <View style={styles.photoWrap}>
               <View style={styles.photo}>
                 <Text style={styles.photoText}>{currentResult.photoInitials}</Text>
               </View>
-              <View style={[styles.photoBadge, { backgroundColor: scanState === 'late' ? COLORS.amberDark : COLORS.greenDark }]}>
-                <Text style={styles.photoBadgeText}>{scanState === 'late' ? '⏰' : '✓'}</Text>
+              <View style={[styles.photoBadge, {
+                backgroundColor: scanState === 'late' ? COLORS.amberDark
+                  : scanState === 'departed' ? COLORS.blue
+                    : COLORS.greenDark
+              }]}>
+                <Text style={styles.photoBadgeText}>
+                  {scanState === 'late' ? '⏰' : scanState === 'departed' ? '🚪' : '✓'}
+                </Text>
               </View>
             </View>
-
-            {/* Student info */}
             <Text style={styles.studentName}>{currentResult.studentName}</Text>
             <Text style={styles.studentClass}>{currentResult.className} · {currentResult.studentCode}</Text>
-
-            {/* Status banner */}
             <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.2)' }]}>
               <Text style={styles.statusBannerText}>{getStatusMessage()}</Text>
               <Text style={styles.statusTime}>{currentResult.time}</Text>
             </View>
-
-            {/* Event type */}
             <View style={styles.eventRow}>
               <View style={styles.eventBadge}>
                 <Text style={styles.eventBadgeText}>
@@ -225,7 +234,7 @@ export default function GateScanScreen() {
         {/* UNKNOWN FINGERPRINT */}
         {scanState === 'unknown' && (
           <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
-            <View style={[styles.photoWrap]}>
+            <View style={styles.photoWrap}>
               <View style={[styles.photo, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
                 <Text style={{ fontSize: 40 }}>❓</Text>
               </View>
@@ -275,7 +284,7 @@ export default function GateScanScreen() {
 
       </View>
 
-      {/* Demo buttons — remove in production */}
+      {/* Demo buttons */}
       <View style={styles.demoBar}>
         <Text style={styles.demoLabel}>DEMO — Simulate scan:</Text>
         <View style={styles.demoButtons}>
@@ -284,6 +293,9 @@ export default function GateScanScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('late')}>
             <Text style={styles.demoBtnText}>⏰ Late</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.blue }]} onPress={() => simulateScan('departed')}>
+            <Text style={styles.demoBtnText}>🚪 Depart</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('unknown')}>
             <Text style={styles.demoBtnText}>❓ Unknown</Text>
@@ -303,8 +315,6 @@ export default function GateScanScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-
-  // Header
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 50, paddingHorizontal: 20, paddingBottom: 16 },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoMark: { width: 32, height: 32, borderRadius: 8, backgroundColor: '#1D9E75', alignItems: 'center', justifyContent: 'center' },
@@ -314,11 +324,7 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   led: { width: 14, height: 14, borderRadius: 7, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.8, shadowRadius: 8, elevation: 5 },
   timeText: { fontSize: 13, color: 'rgba(255,255,255,0.6)', fontVariant: ['tabular-nums'] },
-
-  // Body
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
-
-  // Idle
   idleContainer: { alignItems: 'center', gap: 16 },
   fingerWrap: { marginBottom: 8 },
   fingerOuter: { width: 140, height: 140, borderRadius: 70, borderWidth: 3, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
@@ -326,8 +332,6 @@ const styles = StyleSheet.create({
   fingerEmoji: { fontSize: 48 },
   idleTitle: { fontSize: 22, fontWeight: '700', color: COLORS.white },
   idleSub: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center' },
-
-  // Result
   resultContainer: { alignItems: 'center', gap: 12, width: '100%' },
   photoWrap: { position: 'relative', marginBottom: 4 },
   photo: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.4)' },
@@ -344,8 +348,6 @@ const styles = StyleSheet.create({
   eventBadgeText: { fontSize: 12, fontWeight: '600', color: COLORS.white },
   notifText: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
   alertNote: { fontSize: 12, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginTop: 4 },
-
-  // Demo bar
   demoBar: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 12, paddingBottom: 24 },
   demoLabel: { fontSize: 10, color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginBottom: 8, fontWeight: '600', letterSpacing: 0.5 },
   demoButtons: { flexDirection: 'row', gap: 6, justifyContent: 'center', flexWrap: 'wrap' },
