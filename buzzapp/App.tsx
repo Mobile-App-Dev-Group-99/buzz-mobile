@@ -12,9 +12,15 @@ import GateScanScreen from './screens/gate/GateScanScreen';
 import TeacherHomeScreen from './screens/teacher/TeacherHomeScreen';
 import TeacherProfileScreen from './screens/teacher/TeacherProfileScreen';
 import TeacherExeatScreen from './screens/teacher/TeacherExeatScreen';
-import StudentProfileScreen from './screens/teacher/StudentProfileScreen';
+import TeacherStudentProfileScreen from './screens/teacher/StudentProfileScreen';
 import StudentDashboardScreen from './screens/student/StudentDashboardScreen';
 import StudentExeatScreen from './screens/student/StudentExeatScreen';
+import StudentProfileScreen from './screens/student/StudentProfileScreen';
+import AdminDashboardScreen from './screens/admin/AdminDashboardScreen';
+import AdminProfileScreen from './screens/admin/AdminProfileScreen';
+import AdminStudentsScreen from './screens/admin/AdminStudentsScreen';
+import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScreen';
+import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -195,7 +201,7 @@ export default function App() {
         />
         <Tab.Screen
           name="Student"
-          component={StudentProfileScreen}
+         component={TeacherStudentProfileScreen}
           options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
         />
         <Tab.Screen
@@ -224,9 +230,44 @@ export default function App() {
           options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text> }}
         />
         <Tab.Screen
+  name="Profile"
+  component={StudentProfileScreen}
+  options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+/>
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
+
+// ── ADMIN ─────────────────────────────────────────
+if (user.role === 'ADMIN') {
+  return (
+    <NavigationContainer>
+      <Tab.Navigator screenOptions={tabOptions}>
+        <Tab.Screen
+          name="Dashboard"
+          component={AdminDashboardScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
+        />
+        <Tab.Screen
+          name="Students"
+          component={AdminStudentsScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👥</Text> }}
+        />
+        <Tab.Screen
+          name="Add Student"
+          component={AdminRegisterStudentScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤➕</Text> }}
+        />
+        <Tab.Screen
+          name="Add Parent"
+          component={AdminRegisterParentScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👨‍👩‍👧</Text> }}
+        />
+        <Tab.Screen
           name="Profile"
-          component={ProfileScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+          component={AdminProfileScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⚙️</Text> }}
         />
       </Tab.Navigator>
     </NavigationContainer>
