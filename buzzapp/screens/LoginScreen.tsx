@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useState } from 'react';
-
+type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
 const COLORS = {
   green: '#1D9E75',
   greenLight: '#E1F5EE',
@@ -15,7 +15,7 @@ const COLORS = {
   textSecondary: '#888888',
 };
 
-export default function LoginScreen({ onLogin }: { onLogin?: () => void }) {
+export default function LoginScreen({ onLogin }: { onLogin?: (role: UserRole, name: string) => void })  {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -39,9 +39,14 @@ export default function LoginScreen({ onLogin }: { onLogin?: () => void }) {
     // TODO: Replace with real API call when backend is ready
     // POST /api/v1/auth/login { email, password }
     setTimeout(() => {
-      setLoading(false);
-      if (onLogin) onLogin();
-    }, 1500);
+  setLoading(false);
+  let role: UserRole = 'PARENT';
+  if (email.includes('teacher')) role = 'TEACHER';
+  if (email.includes('gate')) role = 'GATE_ATTENDANT';
+  if (email.includes('student')) role = 'STUDENT';
+  if (email.includes('admin')) role = 'ADMIN';
+  if (onLogin) onLogin(role, email);
+}, 1500);
   }
 
   return (

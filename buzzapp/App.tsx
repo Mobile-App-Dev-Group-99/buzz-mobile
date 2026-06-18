@@ -10,6 +10,9 @@ import ProfileScreen from './screens/ProfileScreen';
 import LoginScreen from './screens/LoginScreen';
 import GateScanScreen from './screens/gate/GateScanScreen';
 import TeacherHomeScreen from './screens/teacher/TeacherHomeScreen';
+import TeacherProfileScreen from './screens/teacher/TeacherProfileScreen';
+import TeacherExeatScreen from './screens/teacher/TeacherExeatScreen';
+import StudentProfileScreen from './screens/teacher/StudentProfileScreen';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -131,33 +134,107 @@ function HomeScreen() {
   );
 }
 
+// ── Role types ───────────────────────────────────────
+type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
+interface LoggedInUser { role: UserRole; name: string; }
+
 const Tab = createBottomTabNavigator();
 
-export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+// ── Shared tab options ───────────────────────────────
+const tabOptions = {
+  headerShown: false,
+  tabBarStyle: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 0.5,
+    borderTopColor: '#E0DDD5',
+    paddingBottom: 10,
+    paddingTop: 6,
+    height: 65,
+  },
+  tabBarActiveTintColor: COLORS.green,
+  tabBarInactiveTintColor: '#ccc',
+  tabBarLabelStyle: { fontSize: 10, fontWeight: '600' as const },
+};
 
-  if (!isLoggedIn) {
-    return <LoginScreen onLogin={() => setIsLoggedIn(true)} />;
+export default function App() {
+  const [user, setUser] = useState<LoggedInUser | null>(null);
+
+  // ── Not logged in ────────────────────────────────
+  if (!user) {
+    return (
+      <LoginScreen
+        onLogin={(role: UserRole, name: string) => setUser({ role, name })}
+      />
+    );
   }
 
+  // ── GATE ATTENDANT — fullscreen, no tabs ─────────
+  if (user.role === 'GATE_ATTENDANT') {
+    return <GateScanScreen />;
+  }
+
+  // ── TEACHER ──────────────────────────────────────
+  if (user.role === 'TEACHER') {
   return (
     <NavigationContainer>
-      <Tab.Navigator
-        screenOptions={{
-          headerShown: false,
-          tabBarStyle: {
-            backgroundColor: COLORS.white,
-            borderTopWidth: 0.5,
-            borderTopColor: '#E0DDD5',
-            paddingBottom: 10,
-            paddingTop: 6,
-            height: 65,
-          },
-          tabBarActiveTintColor: COLORS.green,
-          tabBarInactiveTintColor: '#ccc',
-          tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
-        }}
-      >
+      <Tab.Navigator screenOptions={tabOptions}>
+        <Tab.Screen
+          name="Attendance"
+          component={TeacherHomeScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text> }}
+        />
+        <Tab.Screen
+          name="Exeats"
+          component={TeacherExeatScreen}
+          options={{
+            tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text>,
+            tabBarBadge: 2,
+          }}
+        />
+        <Tab.Screen
+          name="Student"
+          component={StudentProfileScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+        />
+        <Tab.Screen
+          name="Profile"
+          component={TeacherProfileScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎓</Text> }}
+        />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
+
+  // ── STUDENT ───────────────────────────────────────
+  if (user.role === 'STUDENT') {
+    return (
+      <NavigationContainer>
+        <Tab.Navigator screenOptions={tabOptions}>
+          <Tab.Screen
+            name="My Attendance"
+            component={HomeScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
+          />
+          <Tab.Screen
+            name="Exeat"
+            component={MessagesScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text> }}
+          />
+          <Tab.Screen
+            name="Profile"
+            component={ProfileScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+          />
+        </Tab.Navigator>
+      </NavigationContainer>
+    );
+  }
+
+  // ── PARENT (default) ─────────────────────────────
+  return (
+    <NavigationContainer>
+      <Tab.Navigator screenOptions={tabOptions}>
         <Tab.Screen
           name="Home"
           component={HomeScreen}
@@ -181,20 +258,10 @@ export default function App() {
           component={MessagesScreen}
           options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>💬</Text> }}
         />
-        <Tab.Screen
-          name="Profile"
-          component={ProfileScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
-        />
-        <Tab.Screen
-          name="Gate"
-          component={GateScanScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🔍</Text> }}
-        />
-        <Tab.Screen
-  name="Teacher"
-  component={TeacherHomeScreen}
-  options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎓</Text> }}
+         <Tab.Screen
+  name="Profile"
+  component={TeacherProfileScreen}
+  options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
 />
       </Tab.Navigator>
     </NavigationContainer>
