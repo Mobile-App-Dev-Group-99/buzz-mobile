@@ -13,6 +13,8 @@ import TeacherHomeScreen from './screens/teacher/TeacherHomeScreen';
 import TeacherProfileScreen from './screens/teacher/TeacherProfileScreen';
 import TeacherExeatScreen from './screens/teacher/TeacherExeatScreen';
 import StudentProfileScreen from './screens/teacher/StudentProfileScreen';
+import StudentDashboardScreen from './screens/student/StudentDashboardScreen';
+import StudentExeatScreen from './screens/student/StudentExeatScreen';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -208,29 +210,28 @@ export default function App() {
 
   // ── STUDENT ───────────────────────────────────────
   if (user.role === 'STUDENT') {
-    return (
-      <NavigationContainer>
-        <Tab.Navigator screenOptions={tabOptions}>
-          <Tab.Screen
-            name="My Attendance"
-            component={HomeScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
-          />
-          <Tab.Screen
-            name="Exeat"
-            component={MessagesScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text> }}
-          />
-          <Tab.Screen
-            name="Profile"
-            component={ProfileScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
-          />
-        </Tab.Navigator>
-      </NavigationContainer>
-    );
-  }
-
+  return (
+    <NavigationContainer>
+      <Tab.Navigator screenOptions={tabOptions}>
+        <Tab.Screen
+          name="My Attendance"
+          component={StudentDashboardScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
+        />
+        <Tab.Screen
+          name="Exeat"
+          component={StudentExeatScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text> }}
+        />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+        />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}
   // ── PARENT (default) ─────────────────────────────
   return (
     <NavigationContainer>
