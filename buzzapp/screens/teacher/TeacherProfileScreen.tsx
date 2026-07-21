@@ -1,156 +1,135 @@
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { authApi } from '../../src/services/api';
 
 const COLORS = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#BA7517',
-  amberLight: '#FAEEDA',
-  red: '#A32D2D',
-  redLight: '#FCEBEB',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#888888',
+  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
+  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
+  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
+  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
 };
 
-const MOCK_TEACHER = {
-  name: 'Mr. Kofi Boateng',
-  email: 'boateng@prempeh.edu.gh',
-  phone: '+233 244 567 890',
-  school: 'Prempeh Academy',
-  role: 'Class Teacher',
-  class: 'SHS 2B',
-  subjects: ['Mathematics', 'Science'],
-  memberSince: 'September 2024',
-};
+export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => void }) {
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [loading, setLoading] = useState(true);
 
-const MENU_ITEMS = [
-  { id: '1', icon: '🔔', title: 'Notification Settings', sub: 'Manage alert preferences' },
-  { id: '2', icon: '🔒', title: 'Change Password', sub: 'Update your password' },
-  { id: '3', icon: '❓', title: 'Help & Support', sub: 'Contact school admin' },
-  { id: '4', icon: '📄', title: 'Terms & Privacy Policy', sub: 'Read our policies' },
-];
+  useEffect(() => {
+    (async () => {
+      try {
+        const storedEmail = await SecureStore.getItemAsync('user_email');
+        const storedUsername = await SecureStore.getItemAsync('user_username');
+        setEmail(storedEmail || '');
+        setUsername(storedUsername || storedEmail?.split('@')[0] || '');
+      } catch (e) { }
+      setLoading(false);
+    })();
+  }, []);
 
-export default function TeacherProfileScreen() {
+  const name = username || email.split('@')[0] || 'Teacher';
+  const initials = name.split(/[.\s]/).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+
+  if (loading) {
+    return (
+      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.green} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
-
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Profile</Text>
-
-        {/* Avatar */}
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>KB</Text>
+            <Text style={styles.avatarText}>{initials || '👤'}</Text>
           </View>
           <View style={styles.avatarBadge}>
             <Text style={styles.avatarBadgeText}>✓</Text>
           </View>
         </View>
-
-        <Text style={styles.teacherName}>{MOCK_TEACHER.name}</Text>
-        <Text style={styles.teacherRole}>{MOCK_TEACHER.role} · {MOCK_TEACHER.school}</Text>
-
-        {/* Stats */}
+        <Text style={styles.teacherName}>{name}</Text>
+        <Text style={styles.teacherRole}>Teacher · {email}</Text>
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>32</Text>
+            <Text style={styles.statVal}>—</Text>
             <Text style={styles.statLabel}>Students</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>SHS 2B</Text>
+            <Text style={styles.statVal}>—</Text>
             <Text style={styles.statLabel}>My Class</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>94%</Text>
+            <Text style={styles.statVal}>—</Text>
             <Text style={styles.statLabel}>Avg Attend.</Text>
           </View>
         </View>
       </View>
 
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-
-        {/* Account info */}
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
             <Text style={styles.cardIcon}>📧</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Email</Text>
-              <Text style={styles.cardVal}>{MOCK_TEACHER.email}</Text>
+              <Text style={styles.cardVal}>{email || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📞</Text>
+            <Text style={styles.cardIcon}>👤</Text>
             <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Phone</Text>
-              <Text style={styles.cardVal}>{MOCK_TEACHER.phone}</Text>
-            </View>
-          </View>
-          <View style={styles.cardDivider} />
-          <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>🏫</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>School</Text>
-              <Text style={styles.cardVal}>{MOCK_TEACHER.school}</Text>
-            </View>
-          </View>
-          <View style={styles.cardDivider} />
-          <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📅</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Member since</Text>
-              <Text style={styles.cardVal}>{MOCK_TEACHER.memberSince}</Text>
+              <Text style={styles.cardLabel}>Username</Text>
+              <Text style={styles.cardVal}>{username || '—'}</Text>
             </View>
           </View>
         </View>
 
-        {/* Subjects */}
-        <Text style={styles.sectionLabel}>MY SUBJECTS</Text>
-        <View style={styles.card}>
-          {MOCK_TEACHER.subjects.map((subject, index) => (
-            <View key={subject}>
-              <View style={styles.cardRow}>
-                <Text style={styles.cardIcon}>📚</Text>
-                <View style={styles.cardBody}>
-                  <Text style={styles.cardVal}>{subject}</Text>
-                  <Text style={styles.cardLabel}>SHS 2B</Text>
-                </View>
-                <View style={[styles.badge, { backgroundColor: COLORS.greenLight }]}>
-                  <Text style={[styles.badgeText, { color: COLORS.greenDark }]}>Active</Text>
-                </View>
-              </View>
-              {index < MOCK_TEACHER.subjects.length - 1 && <View style={styles.cardDivider} />}
-            </View>
-          ))}
-        </View>
-
-        {/* Settings */}
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
-          {MENU_ITEMS.map((item, index) => (
-            <View key={item.id}>
-              <TouchableOpacity style={styles.menuRow}>
-                <Text style={styles.menuIcon}>{item.icon}</Text>
-                <View style={styles.menuBody}>
-                  <Text style={styles.menuTitle}>{item.title}</Text>
-                  <Text style={styles.menuSub}>{item.sub}</Text>
-                </View>
-                <Text style={styles.menuArrow}>›</Text>
-              </TouchableOpacity>
-              {index < MENU_ITEMS.length - 1 && <View style={styles.cardDivider} />}
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🔔</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Notification Settings</Text>
+              <Text style={styles.menuSub}>Manage alert preferences</Text>
             </View>
-          ))}
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🔒</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Change Password</Text>
+              <Text style={styles.menuSub}>Update your password</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>❓</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Help & Support</Text>
+              <Text style={styles.menuSub}>Contact school admin</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>📄</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Terms & Privacy Policy</Text>
+              <Text style={styles.menuSub}>Read our policies</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Logout */}
-        <TouchableOpacity style={styles.logoutBtn}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
           <Text style={styles.logoutIcon}>🚪</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
@@ -187,8 +166,6 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: 10, color: COLORS.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
   cardVal: { fontSize: 13, fontWeight: '500', color: COLORS.textPrimary, marginTop: 2 },
   cardDivider: { height: 0.5, backgroundColor: '#F7F6F2', marginHorizontal: 14 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  badgeText: { fontSize: 10, fontWeight: '600' },
   menuRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   menuIcon: { fontSize: 20 },
   menuBody: { flex: 1 },

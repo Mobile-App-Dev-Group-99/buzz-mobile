@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Animated } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Animated, TextInput } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { attendanceApi } from '../../src/services/api';
 
 type ScanState = 'idle' | 'scanning' | 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed';
 
@@ -16,50 +18,15 @@ const COLORS = {
   gray: '#F7F6F2',
 };
 
-const MOCK_RESULTS = {
-  matched: {
-    studentName: 'Kofi Mensah',
-    studentCode: 'BZ-2041',
-    className: 'SHS 2B',
-    eventType: 'ARRIVAL',
-    status: 'PRESENT',
-    time: '7:24 AM',
-    photoInitials: 'KM',
-  },
-  late: {
-    studentName: 'Ama Boateng',
-    studentCode: 'BZ-1823',
-    className: 'JHS 3A',
-    eventType: 'ARRIVAL',
-    status: 'LATE',
-    time: '9:45 AM',
-    photoInitials: 'AB',
-  },
-  exeat: {
-    studentName: 'Akua Asante',
-    studentCode: 'BZ-2099',
-    className: 'SHS 3C',
-    eventType: 'DEPARTURE',
-    status: 'EXEAT_WARNING',
-    time: '2:00 PM',
-    photoInitials: 'AA',
-  },
-  departed: {
-    studentName: 'Fiifi Owusu',
-    studentCode: 'BZ-2150',
-    className: 'SHS 2A',
-    eventType: 'DEPARTURE',
-    status: 'DEPARTED',
-    time: '3:12 PM',
-    photoInitials: 'FO',
-  },
-};
-
 export default function GateScanScreen() {
   const [scanState, setScanState] = useState<ScanState>('idle');
-  const [currentResult, setCurrentResult] = useState(MOCK_RESULTS.matched);
+  const [currentResult, setCurrentResult] = useState<any>({});
   const [pulseAnim] = useState(new Animated.Value(1));
   const [fadeAnim] = useState(new Animated.Value(0));
+  const [manualId, setManualId] = useState('');
+  const [scanningManual, setScanningManual] = useState(false);
+  const [currentTime, setCurrentTime] = useState('');
+  const [schoolName, setSchoolName] = useState('School');
 
   useEffect(() => {
     if (scanState === 'idle') {
@@ -97,13 +64,72 @@ export default function GateScanScreen() {
   function simulateScan(type: 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed') {
     setScanState('scanning');
     setTimeout(() => {
-      if (type === 'late') setCurrentResult(MOCK_RESULTS.late);
-      else if (type === 'exeat_warning') setCurrentResult(MOCK_RESULTS.exeat);
-      else if (type === 'departed') setCurrentResult(MOCK_RESULTS.departed);
-      else setCurrentResult(MOCK_RESULTS.matched);
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setCurrentResult({
+        studentName: type === 'matched' ? 'Kofi Mensah' : type === 'late' ? 'Ama Boateng' : type === 'departed' ? 'Fiifi Owusu' : type === 'exeat_warning' ? 'Akua Asante' : 'Unknown',
+        studentCode: 'BZ-2041',
+        className: 'SHS 2B',
+        eventType: type === 'departed' ? 'DEPARTURE' : 'ARRIVAL',
+        status: type.toUpperCase(),
+        time: now,
+        photoInitials: (type === 'matched' ? 'KM' : type === 'late' ? 'AB' : type === 'departed' ? 'FO' : type === 'exeat_warning' ? 'AA' : '??'),
+      });
       setScanState(type);
     }, 1500);
   }
+
+  async function handleManualScan() {
+    if (!manualId.trim()) return;
+    setScanningManual(true);
+    setScanState('scanning');
+    try {
+      const res = await attendanceApi.post('/api/attendance/scan', {
+        studentId: parseInt(manualId.trim()),
+        scanType: 'ARRIVAL',
+        gate: 'Gate 1',
+        scannedBy: 'GATE_ATTENDANT',
+      });
+      const data = res.data;
+      const status = (data.status || '').toUpperCase();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setCurrentResult({
+        studentName: data.studentName || data.firstName || `Student #${data.studentId}`,
+        studentCode: data.studentCode || `BZ-${data.studentId}`,
+        className: data.className || '—',
+        eventType: data.eventType || 'ARRIVAL',
+        status,
+        time: now,
+        photoInitials: (data.studentName || 'S').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase(),
+      });
+      if (status === 'LATE') setScanState('late');
+      else if (status === 'EXEAT_WARNING' || status === 'NO_EXEAT') setScanState('exeat_warning');
+      else if (status === 'DEPARTED') setScanState('departed');
+      else if (status === 'DUPLICATE') setScanState('duplicate');
+      else setScanState('matched');
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e?.message || '';
+      if (msg.includes('unknown') || msg.includes('not found')) setScanState('unknown');
+      else if (msg.includes('already') || msg.includes('duplicate')) setScanState('duplicate');
+      else setScanState('unknown');
+    }
+    setScanningManual(false);
+    setManualId('');
+  }
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    }, 1000);
+    setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const name = await SecureStore.getItemAsync('school_name');
+      if (name) setSchoolName(name);
+    })();
+  }, []);
 
   function getBgColor() {
     switch (scanState) {
@@ -155,12 +181,26 @@ export default function GateScanScreen() {
           </View>
           <View>
             <Text style={styles.logoText}>BuzzApp Gate Terminal</Text>
-            <Text style={styles.schoolName}>Prempeh Academy · Gate 1</Text>
+            <Text style={styles.schoolName}>{schoolName} · Gate 1</Text>
           </View>
         </View>
         <View style={styles.headerRight}>
           <View style={[styles.led, { backgroundColor: getLedColor(), shadowColor: getLedColor() }]} />
-          <Text style={styles.timeText}>7:24 AM</Text>
+          <Text style={styles.timeText}>{currentTime}</Text>
+          <TouchableOpacity
+            style={{ backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}
+            onPress={async () => {
+              await SecureStore.deleteItemAsync('jwt_token');
+              await SecureStore.deleteItemAsync('user_role');
+              await SecureStore.deleteItemAsync('user_id');
+              await SecureStore.deleteItemAsync('user_school_id');
+              await SecureStore.deleteItemAsync('user_email');
+              await SecureStore.deleteItemAsync('user_username');
+              await SecureStore.deleteItemAsync('parent_id');
+            }}
+          >
+            <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', fontWeight: '600' }}>Logout</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -284,7 +324,7 @@ export default function GateScanScreen() {
 
       </View>
 
-      {/* Demo buttons */}
+      {/* Demo buttons + manual scan */}
       <View style={styles.demoBar}>
         <Text style={styles.demoLabel}>DEMO — Simulate scan:</Text>
         <View style={styles.demoButtons}>
@@ -305,6 +345,25 @@ export default function GateScanScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('exeat_warning')}>
             <Text style={styles.demoBtnText}>🚫 No Exeat</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={[styles.demoLabel, { marginTop: 10 }]}>MANUAL — Enter student ID:</Text>
+        <View style={styles.manualRow}>
+          <TextInput
+            style={styles.manualInput}
+            placeholder="Student ID"
+            placeholderTextColor="#999"
+            keyboardType="numeric"
+            value={manualId}
+            onChangeText={setManualId}
+            editable={!scanningManual}
+          />
+          <TouchableOpacity
+            style={[styles.demoBtn, { backgroundColor: COLORS.green, paddingHorizontal: 16 }]}
+            onPress={handleManualScan}
+            disabled={scanningManual || !manualId.trim()}
+          >
+            <Text style={styles.demoBtnText}>{scanningManual ? '...' : 'Scan'}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -353,4 +412,6 @@ const styles = StyleSheet.create({
   demoButtons: { flexDirection: 'row', gap: 6, justifyContent: 'center', flexWrap: 'wrap' },
   demoBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
   demoBtnText: { fontSize: 11, fontWeight: '600', color: COLORS.white },
+  manualRow: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 4 },
+  manualInput: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7, color: COLORS.white, fontSize: 13 },
 });
