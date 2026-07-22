@@ -10,6 +10,7 @@ import MessagesScreen from './screens/MessagesScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import LoginScreen from './screens/LoginScreen';
 import OnboardSchoolScreen from './screens/OnboardSchoolScreen';
+import ForgotPasswordScreen from './screens/ForgotPasswordScreen';
 import GateScanScreen from './screens/gate/GateScanScreen';
 import TeacherHomeScreen from './screens/teacher/TeacherHomeScreen';
 import TeacherProfileScreen from './screens/teacher/TeacherProfileScreen';
@@ -253,7 +254,7 @@ export default function App() {
     setUser({ role, name });
   }, []);
 
-  const [authScreen, setAuthScreen] = useState<'login' | 'onboard'>('login');
+  const [authScreen, setAuthScreen] = useState<'login' | 'onboard' | 'forgot'>('login');
 
   const handleLogout = useCallback(async () => {
     await SecureStore.deleteItemAsync('jwt_token');
@@ -271,7 +272,10 @@ export default function App() {
     if (authScreen === 'onboard') {
       return <OnboardSchoolScreen onLogin={handleLogin} onBack={() => setAuthScreen('login')} />;
     }
-    return <LoginScreen onLogin={handleLogin} onNavigateToOnboard={() => setAuthScreen('onboard')} />;
+    if (authScreen === 'forgot') {
+      return <ForgotPasswordScreen onBack={() => setAuthScreen('login')} />;
+    }
+    return <LoginScreen onLogin={handleLogin} onNavigateToOnboard={() => setAuthScreen('onboard')} onNavigateToForgot={() => setAuthScreen('forgot')} />;
   }
 
   if (user.role === 'GATE_ATTENDANT') {

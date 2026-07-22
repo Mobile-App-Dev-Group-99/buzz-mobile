@@ -18,7 +18,7 @@ const COLORS = {
   textSecondary: '#888888',
 };
 
-export default function LoginScreen({ onLogin, onNavigateToOnboard }: { onLogin?: (role: UserRole, name: string) => void; onNavigateToOnboard?: () => void })  {
+export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateToForgot }: { onLogin?: (role: UserRole, name: string) => void; onNavigateToOnboard?: () => void; onNavigateToForgot?: () => void })  {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -129,7 +129,7 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard }: { onLogin?
             </View>
           </View>
 
-          <TouchableOpacity style={styles.forgotWrap}>
+          <TouchableOpacity style={styles.forgotWrap} onPress={onNavigateToForgot}>
             <Text style={styles.forgotText}>Forgot password?</Text>
           </TouchableOpacity>
 
@@ -166,7 +166,7 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard }: { onLogin?
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026 · KNUST</Text>
+        <Text style={styles.version}>BuzzApp v1.5 · Group 99 · CodeQuest 2026 · KNUST</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
