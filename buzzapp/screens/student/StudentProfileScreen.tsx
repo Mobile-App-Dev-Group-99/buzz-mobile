@@ -1,93 +1,85 @@
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#BA7517',
-  amberLight: '#FAEEDA',
-  red: '#A32D2D',
-  redLight: '#FCEBEB',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#888888',
+  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
+  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
+  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
+  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
 };
 
-const MOCK_STUDENT = {
-  name: 'Kofi Mensah',
-  code: 'BZ-2041',
-  class: 'SHS 2B',
-  level: 'SHS Boarding',
-  school: 'Prempeh Academy',
-  email: 'kofi.mensah@student.prempeh.edu.gh',
-  parentName: 'Mrs. Abena Mensah',
-  parentPhone: '+233 244 123 456',
-  enrolledSince: 'September 2023',
-  attendanceRate: '94%',
-  streak: 12,
-  totalExeats: 8,
-};
+export default function StudentProfileScreen({ onLogout }: { onLogout?: () => void }) {
+  const [student, setStudent] = useState<any>(null);
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(true);
 
-const MENU_ITEMS = [
-  { id: '1', icon: '🔔', title: 'Notification Settings', sub: 'Manage your alerts' },
-  { id: '2', icon: '🔒', title: 'Change Password', sub: 'Update your password' },
-  { id: '3', icon: '❓', title: 'Help & Support', sub: 'Contact Prempeh Academy' },
-  { id: '4', icon: '📄', title: 'Terms & Privacy Policy', sub: 'Read our policies' },
-];
+  useEffect(() => {
+    (async () => {
+      try {
+        const storedEmail = await SecureStore.getItemAsync('user_email');
+        setEmail(storedEmail || '');
+        const res = await attendanceApi.get('/api/student/me');
+        setStudent(res.data);
+      } catch (e) { }
+      setLoading(false);
+    })();
+  }, []);
 
-export default function StudentProfileScreen() {
+  const name = student ? `${student.firstName || ''} ${student.lastName || ''}`.trim() : 'Student';
+  const initials = name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+
+  if (loading) {
+    return (
+      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.green} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
-
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Profile</Text>
-
-        {/* Avatar */}
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>KM</Text>
+            <Text style={styles.avatarText}>{initials || '👤'}</Text>
           </View>
           <View style={styles.avatarBadge}>
             <Text style={styles.avatarBadgeText}>👆</Text>
           </View>
         </View>
+        <Text style={styles.studentName}>{name}</Text>
+        <Text style={styles.studentMeta}>{student?.className || '—'} · {email}</Text>
+        <Text style={styles.studentLevel}>{student?.level || '—'}</Text>
 
-        <Text style={styles.studentName}>{MOCK_STUDENT.name}</Text>
-        <Text style={styles.studentMeta}>{MOCK_STUDENT.class} · {MOCK_STUDENT.code}</Text>
-        <Text style={styles.studentLevel}>{MOCK_STUDENT.level} · {MOCK_STUDENT.school}</Text>
-
-        {/* Stats */}
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>{MOCK_STUDENT.attendanceRate}</Text>
+            <Text style={styles.statVal}>—</Text>
             <Text style={styles.statLabel}>Attendance</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>{MOCK_STUDENT.streak}</Text>
+            <Text style={styles.statVal}>—</Text>
             <Text style={styles.statLabel}>Day Streak</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>{MOCK_STUDENT.totalExeats}</Text>
+            <Text style={styles.statVal}>—</Text>
             <Text style={styles.statLabel}>Exeats</Text>
           </View>
         </View>
       </View>
 
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-
-        {/* Student info */}
         <Text style={styles.sectionLabel}>MY INFO</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
             <Text style={styles.cardIcon}>🪪</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Student ID</Text>
-              <Text style={styles.cardVal}>{MOCK_STUDENT.code}</Text>
+              <Text style={styles.cardVal}>{student?.studentId || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
@@ -95,79 +87,58 @@ export default function StudentProfileScreen() {
             <Text style={styles.cardIcon}>📧</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Email</Text>
-              <Text style={styles.cardVal}>{MOCK_STUDENT.email}</Text>
+              <Text style={styles.cardVal}>{email || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
             <Text style={styles.cardIcon}>🏫</Text>
             <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>School</Text>
-              <Text style={styles.cardVal}>{MOCK_STUDENT.school}</Text>
+              <Text style={styles.cardLabel}>Class</Text>
+              <Text style={styles.cardVal}>{student?.className || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📅</Text>
+            <Text style={styles.cardIcon}>📚</Text>
             <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Enrolled Since</Text>
-              <Text style={styles.cardVal}>{MOCK_STUDENT.enrolledSince}</Text>
+              <Text style={styles.cardLabel}>Level</Text>
+              <Text style={styles.cardVal}>{student?.level || '—'}</Text>
             </View>
           </View>
         </View>
 
-        {/* Parent info */}
-        <Text style={styles.sectionLabel}>MY PARENT / GUARDIAN</Text>
-        <View style={styles.card}>
-          <View style={styles.cardRow}>
-            <View style={styles.parentAvatar}>
-              <Text style={styles.parentAvatarText}>AM</Text>
-            </View>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardVal}>{MOCK_STUDENT.parentName}</Text>
-              <Text style={styles.cardLabel}>{MOCK_STUDENT.parentPhone}</Text>
-            </View>
-            <View style={[styles.badge, { backgroundColor: COLORS.greenLight }]}>
-              <Text style={[styles.badgeText, { color: COLORS.greenDark }]}>Active</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Biometric status */}
-        <Text style={styles.sectionLabel}>BIOMETRIC STATUS</Text>
-        <View style={styles.card}>
-          <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>👆</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardVal}>Fingerprint Enrolled</Text>
-              <Text style={styles.cardLabel}>Right thumb · Enrolled Sep 2023</Text>
-            </View>
-            <View style={[styles.badge, { backgroundColor: COLORS.greenLight }]}>
-              <Text style={[styles.badgeText, { color: COLORS.greenDark }]}>Active</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Settings */}
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
-          {MENU_ITEMS.map((item, index) => (
-            <View key={item.id}>
-              <TouchableOpacity style={styles.menuRow}>
-                <Text style={styles.menuIcon}>{item.icon}</Text>
-                <View style={styles.menuBody}>
-                  <Text style={styles.menuTitle}>{item.title}</Text>
-                  <Text style={styles.menuSub}>{item.sub}</Text>
-                </View>
-                <Text style={styles.menuArrow}>›</Text>
-              </TouchableOpacity>
-              {index < MENU_ITEMS.length - 1 && <View style={styles.cardDivider} />}
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🔔</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Notification Settings</Text>
+              <Text style={styles.menuSub}>Manage your alerts</Text>
             </View>
-          ))}
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🔒</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Change Password</Text>
+              <Text style={styles.menuSub}>Update your password</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>❓</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Help & Support</Text>
+              <Text style={styles.menuSub}>Contact your school</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Logout */}
-        <TouchableOpacity style={styles.logoutBtn}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
           <Text style={styles.logoutIcon}>🚪</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
@@ -205,10 +176,6 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: 10, color: COLORS.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
   cardVal: { fontSize: 13, fontWeight: '500', color: COLORS.textPrimary, marginTop: 2 },
   cardDivider: { height: 0.5, backgroundColor: '#F7F6F2', marginHorizontal: 14 },
-  parentAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.greenLight, alignItems: 'center', justifyContent: 'center' },
-  parentAvatarText: { fontSize: 13, fontWeight: '700', color: COLORS.greenDark },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  badgeText: { fontSize: 10, fontWeight: '600' },
   menuRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   menuIcon: { fontSize: 20 },
   menuBody: { flex: 1 },

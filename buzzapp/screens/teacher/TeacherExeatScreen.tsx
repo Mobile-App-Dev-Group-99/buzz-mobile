@@ -104,6 +104,13 @@ export default function TeacherExeatScreen() {
         <Text style={styles.subtitle}>SHS 2B · Mr. Boateng</Text>
       </View>
 
+      {/* Coming soon banner */}
+      <View style={{ backgroundColor: '#FFF8E1', padding: 10, alignItems: 'center' }}>
+        <Text style={{ fontSize: 11, color: '#633806', fontWeight: '600' }}>
+          ⚠️ Exeat approval is in demo mode — aggregate endpoint coming soon
+        </Text>
+      </View>
+
       {/* Tab bar */}
       <View style={styles.tabBar}>
         {[

@@ -41,100 +41,23 @@ function getScoreColor(score: number) {
 }
 
 export default function ResultsScreen() {
-  const average = Math.round(SUBJECTS.reduce((a, b) => a + b.score, 0) / SUBJECTS.length * 10) / 10;
-
   return (
     <View style={styles.root}>
-
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <Text style={styles.headerTitle}>Kofi's Results</Text>
-          <Text style={styles.headerSub}>SHS 2B</Text>
-        </View>
-
-        {/* Term selector */}
-        <View style={styles.termRow}>
-          {TERMS.map((term) => (
-            <TouchableOpacity
-              key={term}
-              style={[styles.termTab, term === 'Term 2' && styles.termTabActive]}
-            >
-              <Text style={[styles.termTabText, term === 'Term 2' && styles.termTabActiveText]}>
-                {term}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Summary boxes */}
-        <View style={styles.summaryRow}>
-          <View style={[styles.summaryBox, styles.summaryBoxMain]}>
-            <Text style={styles.summaryValMain}>{average}%</Text>
-            <Text style={styles.summaryLabelMain}>Overall average</Text>
-          </View>
-          <View style={styles.summaryBox}>
-            <Text style={styles.summaryVal}>#2</Text>
-            <Text style={styles.summaryLabel}>Class position</Text>
-          </View>
-          <View style={styles.summaryBox}>
-            <Text style={styles.summaryVal}>B+</Text>
-            <Text style={styles.summaryLabel}>Grade</Text>
-          </View>
+          <Text style={styles.headerTitle}>Results</Text>
+          <Text style={styles.headerSub}>Parent View</Text>
         </View>
       </View>
-
-      {/* Body */}
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-
-        {/* Subject list */}
-        <View style={styles.subjectCard}>
-          {SUBJECTS.map((subject, index) => (
-            <View
-              key={subject.name}
-              style={[
-                styles.subjectRow,
-                index < SUBJECTS.length - 1 && styles.subjectRowBorder,
-              ]}
-            >
-              <Text style={styles.subjectName}>{subject.name}</Text>
-              <View style={styles.barWrap}>
-                <View style={[styles.barFill, { width: `${subject.score}%`, backgroundColor: subject.color }]} />
-              </View>
-              <Text style={[styles.subjectScore, { color: getScoreColor(subject.score) }]}>
-                {subject.score}
-              </Text>
-              <Text style={styles.subjectGrade}>{getLetterGrade(subject.score)}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Teacher remark */}
-        <View style={styles.remarkCard}>
-          <Text style={styles.remarkTitle}>Teacher's Remark</Text>
-          <Text style={styles.remarkText}>
-            "Kofi is doing excellently. His performance in Science and Economics is outstanding. Keep up the great work and focus a little more on French vocabulary."
-          </Text>
-          <Text style={styles.remarkTeacher}>— Mr. Boateng, Form Master</Text>
-        </View>
-
-        {/* Alert card */}
-        <View style={styles.alertCard}>
-          <Text style={styles.alertIcon}>⚠️</Text>
-          <View style={styles.alertBody}>
-            <Text style={styles.alertTitle}>French needs attention</Text>
-            <Text style={styles.alertSub}>Score of 68% is below the 70% target. Consider extra tuition.</Text>
-          </View>
-        </View>
-
-        {/* Download button */}
-        <TouchableOpacity style={styles.downloadBtn}>
-          <Text style={styles.downloadIcon}>📄</Text>
-          <Text style={styles.downloadText}>Download Result Card PDF</Text>
-        </TouchableOpacity>
-
-        <View style={{ height: 30 }} />
-      </ScrollView>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+        <Text style={{ fontSize: 48, marginBottom: 16 }}>📋</Text>
+        <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8, textAlign: 'center' }}>
+          Coming Soon
+        </Text>
+        <Text style={{ fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 }}>
+          Student results will be available here once the results API is integrated. Check back soon!
+        </Text>
+      </View>
     </View>
   );
 }

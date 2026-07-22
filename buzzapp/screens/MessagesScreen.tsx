@@ -68,79 +68,21 @@ const COMPOSE_OPTIONS = [
 export default function MessagesScreen() {
   return (
     <View style={styles.root}>
-
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.headerTitle}>Messages</Text>
-          <Text style={styles.headerSub}>Prempeh Academy</Text>
+          <Text style={styles.headerSub}>Parent</Text>
         </View>
       </View>
-
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-
-        {/* Compose section */}
-        <Text style={styles.sectionLabel}>SEND A MESSAGE</Text>
-        <View style={styles.composeCard}>
-          {COMPOSE_OPTIONS.map((option, index) => (
-            <TouchableOpacity
-              key={option.id}
-              style={[
-                styles.composeRow,
-                index < COMPOSE_OPTIONS.length - 1 && styles.composeRowBorder,
-              ]}
-            >
-              <Text style={styles.composeIcon}>{option.icon}</Text>
-              <View style={styles.composeBody}>
-                <Text style={styles.composeTitle}>{option.title}</Text>
-                <Text style={styles.composeSub}>{option.sub}</Text>
-              </View>
-              <Text style={styles.composeArrow}>›</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Inbox */}
-        <Text style={styles.sectionLabel}>INBOX</Text>
-        <View style={styles.inboxCard}>
-          {MESSAGES.map((msg, index) => (
-            <TouchableOpacity
-              key={msg.id}
-              style={[
-                styles.msgRow,
-                index < MESSAGES.length - 1 && styles.msgRowBorder,
-                msg.sent && styles.msgRowSent,
-              ]}
-            >
-              {/* Avatar */}
-              <View style={[styles.avatar, { backgroundColor: msg.avatarBg }]}>
-                <Text style={[styles.avatarText, { color: msg.avatarColor }]}>{msg.avatar}</Text>
-              </View>
-
-              {/* Body */}
-              <View style={styles.msgBody}>
-                <View style={styles.msgTopRow}>
-                  <Text style={[styles.msgSender, msg.unread && styles.msgSenderUnread]}>
-                    {msg.sender}
-                  </Text>
-                  <Text style={styles.msgTime}>{msg.time}</Text>
-                </View>
-                <Text style={styles.msgPreview} numberOfLines={2}>{msg.preview}</Text>
-                {msg.sent && (
-                  <View style={styles.sentBadge}>
-                    <Text style={styles.sentBadgeText}>✓ {msg.sentStatus}</Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Unread dot */}
-              {msg.unread && <View style={styles.unreadDot} />}
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={{ height: 30 }} />
-      </ScrollView>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+        <Text style={{ fontSize: 48, marginBottom: 16 }}>💬</Text>
+        <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8, textAlign: 'center' }}>
+          Coming Soon
+        </Text>
+        <Text style={{ fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 }}>
+          Messaging with teachers and school administration will be available here once the messaging API is built.
+        </Text>
+      </View>
     </View>
   );
 }

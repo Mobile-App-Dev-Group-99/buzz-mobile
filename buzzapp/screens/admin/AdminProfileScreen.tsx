@@ -1,137 +1,163 @@
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 
 const COLORS = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#BA7517',
-  amberLight: '#FAEEDA',
-  red: '#A32D2D',
-  redLight: '#FCEBEB',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#888888',
+  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
+  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
+  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
+  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
 };
 
-const MOCK_ADMIN = {
-  name: 'Headmaster Kweku',
-  email: 'hm@prempeh.edu.gh',
-  phone: '+233 244 999 888',
-  school: 'Prempeh Academy',
-  role: 'Administrator',
-  memberSince: 'January 2020',
-};
+export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void }) {
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [schoolId, setSchoolId] = useState('');
+  const [loading, setLoading] = useState(true);
 
-const MOCK_SCHOOL_STATS = [
-  { label: 'Total Students', val: '948' },
-  { label: 'Total Staff', val: '42' },
-  { label: 'Active Gates', val: '2' },
-];
+  useEffect(() => {
+    (async () => {
+      try {
+        const storedEmail = await SecureStore.getItemAsync('user_email');
+        const storedUsername = await SecureStore.getItemAsync('user_username');
+        const storedSchoolId = await SecureStore.getItemAsync('user_school_id');
+        setEmail(storedEmail || '');
+        setUsername(storedUsername || storedEmail?.split('@')[0] || '');
+        setSchoolId(storedSchoolId || '');
+      } catch (e) { }
+      setLoading(false);
+    })();
+  }, []);
 
-const MENU_ITEMS = [
-  { id: '1', icon: '🏫', title: 'School Settings', sub: 'Configure school info and gates' },
-  { id: '2', icon: '🔔', title: 'Alert Settings', sub: 'Set absence and late thresholds' },
-  { id: '3', icon: '📱', title: 'SMS Fallback', sub: 'Enable SMS for non-smartphone parents' },
-  { id: '4', icon: '🔒', title: 'Change Password', sub: 'Update admin password' },
-  { id: '5', icon: '📊', title: 'Export Reports', sub: 'Download attendance and exeat reports' },
-  { id: '6', icon: '❓', title: 'Help & Support', sub: 'Contact BuzzApp support' },
-];
+  const name = username || email.split('@')[0] || 'Admin';
+  const initials = name.split(/[.\s]/).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
 
-export default function AdminProfileScreen() {
+  if (loading) {
+    return (
+      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.green} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
-
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Admin Profile</Text>
-
-        {/* Avatar */}
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>HK</Text>
+            <Text style={styles.avatarText}>{initials || '👤'}</Text>
           </View>
           <View style={styles.avatarBadge}>
             <Text style={styles.avatarBadgeText}>⚙️</Text>
           </View>
         </View>
-
-        <Text style={styles.adminName}>{MOCK_ADMIN.name}</Text>
-        <Text style={styles.adminRole}>{MOCK_ADMIN.role} · {MOCK_ADMIN.school}</Text>
-
-        {/* School stats */}
+        <Text style={styles.adminName}>{name}</Text>
+        <Text style={styles.adminRole}>Administrator · {email}</Text>
         <View style={styles.statsRow}>
-          {MOCK_SCHOOL_STATS.map((stat, index) => (
-            <View key={stat.label} style={styles.statItem}>
-              {index > 0 && <View style={styles.statDivider} />}
-              <View style={styles.statContent}>
-                <Text style={styles.statVal}>{stat.val}</Text>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-              </View>
-            </View>
-          ))}
+          <View style={styles.statItem}>
+            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statLabel}>Total Students</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statLabel}>Total Staff</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statVal}>2</Text>
+            <Text style={styles.statLabel}>Active Gates</Text>
+          </View>
         </View>
       </View>
 
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-
-        {/* Account info */}
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
             <Text style={styles.cardIcon}>📧</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Email</Text>
-              <Text style={styles.cardVal}>{MOCK_ADMIN.email}</Text>
+              <Text style={styles.cardVal}>{email || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📞</Text>
+            <Text style={styles.cardIcon}>👤</Text>
             <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Phone</Text>
-              <Text style={styles.cardVal}>{MOCK_ADMIN.phone}</Text>
+              <Text style={styles.cardLabel}>Username</Text>
+              <Text style={styles.cardVal}>{username || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
             <Text style={styles.cardIcon}>🏫</Text>
             <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>School</Text>
-              <Text style={styles.cardVal}>{MOCK_ADMIN.school}</Text>
-            </View>
-          </View>
-          <View style={styles.cardDivider} />
-          <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📅</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Admin since</Text>
-              <Text style={styles.cardVal}>{MOCK_ADMIN.memberSince}</Text>
+              <Text style={styles.cardLabel}>School ID</Text>
+              <Text style={styles.cardVal}>{schoolId || '—'}</Text>
             </View>
           </View>
         </View>
 
-        {/* Settings */}
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
-          {MENU_ITEMS.map((item, index) => (
-            <View key={item.id}>
-              <TouchableOpacity style={styles.menuRow}>
-                <Text style={styles.menuIcon}>{item.icon}</Text>
-                <View style={styles.menuBody}>
-                  <Text style={styles.menuTitle}>{item.title}</Text>
-                  <Text style={styles.menuSub}>{item.sub}</Text>
-                </View>
-                <Text style={styles.menuArrow}>›</Text>
-              </TouchableOpacity>
-              {index < MENU_ITEMS.length - 1 && <View style={styles.cardDivider} />}
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🏫</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>School Settings</Text>
+              <Text style={styles.menuSub}>Configure school info and gates</Text>
             </View>
-          ))}
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🔔</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Alert Settings</Text>
+              <Text style={styles.menuSub}>Set absence and late thresholds</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>📱</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>SMS Fallback</Text>
+              <Text style={styles.menuSub}>Enable SMS for non-smartphone parents</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>🔒</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Change Password</Text>
+              <Text style={styles.menuSub}>Update admin password</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>📊</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Export Reports</Text>
+              <Text style={styles.menuSub}>Download attendance and exeat reports</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow}>
+            <Text style={styles.menuIcon}>❓</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Help & Support</Text>
+              <Text style={styles.menuSub}>Contact BuzzApp support</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Logout */}
-        <TouchableOpacity style={styles.logoutBtn}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
           <Text style={styles.logoutIcon}>🚪</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
@@ -155,11 +181,10 @@ const styles = StyleSheet.create({
   adminName: { fontSize: 20, fontWeight: '700', color: COLORS.white, marginBottom: 4 },
   adminRole: { fontSize: 12, color: '#666', marginBottom: 16 },
   statsRow: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, width: '100%' },
-  statItem: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  statContent: { flex: 1, alignItems: 'center' },
+  statItem: { flex: 1, alignItems: 'center' },
   statVal: { fontSize: 18, fontWeight: '700', color: COLORS.white },
   statLabel: { fontSize: 10, color: '#666', marginTop: 2, textAlign: 'center' },
-  statDivider: { width: 0.5, height: '100%', backgroundColor: 'rgba(255,255,255,0.1)', marginHorizontal: 4 },
+  statDivider: { width: 0.5, backgroundColor: 'rgba(255,255,255,0.1)', marginHorizontal: 4 },
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
   sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
   card: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 20, overflow: 'hidden' },
