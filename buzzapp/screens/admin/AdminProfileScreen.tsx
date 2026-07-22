@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, TextInput } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -14,6 +15,9 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
   const [username, setUsername] = useState('');
   const [schoolId, setSchoolId] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -31,6 +35,28 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
 
   const name = username || email.split('@')[0] || 'Admin';
   const initials = name.split(/[.\s]/).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+
+  async function handleChangePassword() {
+    if (!newPassword || newPassword.length < 6) {
+      Alert.alert('Error', 'Password must be at least 6 characters');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      await attendanceApi.post('/api/admin/reset-password', {
+        email: email,
+        newPassword: newPassword,
+      });
+      setShowPasswordModal(false);
+      setNewPassword('');
+      Alert.alert('Success', 'Password updated successfully');
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || 'Failed to change password';
+      Alert.alert('Error', msg);
+    } finally {
+      setChangingPassword(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -76,25 +102,25 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
-<Text style={styles.cardIcon}>✉</Text>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardLabel}>Email</Text>
+            <Text style={styles.cardIcon}>✉</Text>
+            <View style={styles.cardBody}>
+              <Text style={styles.cardLabel}>Email</Text>
               <Text style={styles.cardVal}>{email || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-<Text style={styles.cardIcon}>◉</Text>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardLabel}>Username</Text>
+            <Text style={styles.cardIcon}>◉</Text>
+            <View style={styles.cardBody}>
+              <Text style={styles.cardLabel}>Username</Text>
               <Text style={styles.cardVal}>{username || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-<Text style={styles.cardIcon}>#</Text>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardLabel}>School ID</Text>
+            <Text style={styles.cardIcon}>#</Text>
+            <View style={styles.cardBody}>
+              <Text style={styles.cardLabel}>School ID</Text>
               <Text style={styles.cardVal}>{schoolId || '—'}</Text>
             </View>
           </View>
@@ -102,7 +128,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
 
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
-          <TouchableOpacity style={styles.menuRow}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('School Settings', 'School configuration will be available in a future update.')}>
             <Text style={styles.menuIcon}>⚙</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>School Settings</Text>
@@ -111,7 +137,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
             <Text style={styles.menuArrow}>›</Text>
           </TouchableOpacity>
           <View style={styles.cardDivider} />
-          <TouchableOpacity style={styles.menuRow}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Alert Settings', 'Absence and late threshold settings will be available in a future update.')}>
             <Text style={styles.menuIcon}>!</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Alert Settings</Text>
@@ -120,7 +146,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
             <Text style={styles.menuArrow}>›</Text>
           </TouchableOpacity>
           <View style={styles.cardDivider} />
-          <TouchableOpacity style={styles.menuRow}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('SMS Fallback', 'SMS alerts for parents without internet will be available in a future update.')}>
             <Text style={styles.menuIcon}>✉</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>SMS Fallback</Text>
@@ -129,7 +155,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
             <Text style={styles.menuArrow}>›</Text>
           </TouchableOpacity>
           <View style={styles.cardDivider} />
-          <TouchableOpacity style={styles.menuRow}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => { setShowPasswordModal(true); setNewPassword(''); }}>
             <Text style={styles.menuIcon}>✎</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Change Password</Text>
@@ -138,7 +164,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
             <Text style={styles.menuArrow}>›</Text>
           </TouchableOpacity>
           <View style={styles.cardDivider} />
-          <TouchableOpacity style={styles.menuRow}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Export Reports', 'Attendance and exeat report exports will be available in a future update.')}>
             <Text style={styles.menuIcon}>≡</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Export Reports</Text>
@@ -147,7 +173,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
             <Text style={styles.menuArrow}>›</Text>
           </TouchableOpacity>
           <View style={styles.cardDivider} />
-          <TouchableOpacity style={styles.menuRow}>
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Help & Support', 'BuzzApp v1.5\nGroup 99 · CodeQuest 2026\n\nFor support, contact your school administrator.')}>
             <Text style={styles.menuIcon}>?</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Help & Support</Text>
@@ -162,9 +188,38 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026</Text>
+        <Text style={styles.version}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
         <View style={{ height: 30 }} />
       </ScrollView>
+
+      <Modal visible={showPasswordModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Change Password</Text>
+            <Text style={styles.modalSub}>Enter your new password</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="New password (min 6 chars)"
+              placeholderTextColor="#ccc"
+              secureTextEntry
+              value={newPassword}
+              onChangeText={setNewPassword}
+            />
+            <View style={styles.modalBtns}>
+              <TouchableOpacity style={styles.modalCancel} onPress={() => setShowPasswordModal(false)}>
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalConfirm, changingPassword && { opacity: 0.6 }]}
+                onPress={handleChangePassword}
+                disabled={changingPassword}
+              >
+                <Text style={styles.modalConfirmText}>{changingPassword ? 'Saving...' : 'Save'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -204,4 +259,14 @@ const styles = StyleSheet.create({
   logoutIcon: { fontSize: 18 },
   logoutText: { fontSize: 14, fontWeight: '600', color: COLORS.red },
   version: { fontSize: 11, color: '#ccc', textAlign: 'center', marginBottom: 8 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 30 },
+  modalCard: { backgroundColor: COLORS.white, borderRadius: 16, padding: 24, width: '100%' },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 4 },
+  modalSub: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 16 },
+  modalInput: { borderWidth: 1, borderColor: '#E0DDD5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray, marginBottom: 16 },
+  modalBtns: { flexDirection: 'row', gap: 10 },
+  modalCancel: { flex: 1, borderRadius: 12, padding: 14, alignItems: 'center', backgroundColor: COLORS.gray },
+  modalCancelText: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
+  modalConfirm: { flex: 1, borderRadius: 12, padding: 14, alignItems: 'center', backgroundColor: COLORS.green },
+  modalConfirmText: { fontSize: 14, fontWeight: '600', color: COLORS.white },
 });

@@ -24,7 +24,7 @@ export default function AdminRegisterParentScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
-  const [selectedStudent, setSelectedStudent] = useState<number | null>(null);
+  const [selectedStudents, setSelectedStudents] = useState<number[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -42,6 +42,12 @@ export default function AdminRegisterParentScreen() {
     })();
   }, []);
 
+  function toggleStudent(id: number) {
+    setSelectedStudents(prev =>
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
+    );
+  }
+
   async function handleSubmit() {
     if (!allFilled) return;
     setError('');
@@ -52,11 +58,13 @@ export default function AdminRegisterParentScreen() {
         firstName, lastName, phone: phone || undefined, email, password,
       });
 
-      if (selectedStudent) {
-        await attendanceApi.post('/api/admin/link', {
-          studentId: selectedStudent,
-          parentId: parentRes.data.id,
-        });
+      for (const studentId of selectedStudents) {
+        try {
+          await attendanceApi.post('/api/admin/link', {
+            studentId,
+            parentId: parentRes.data.id,
+          });
+        } catch (linkErr) {}
       }
 
       setSuccess(true);
@@ -67,7 +75,7 @@ export default function AdminRegisterParentScreen() {
         setPhone('');
         setEmail('');
         setPassword('');
-        setSelectedStudent(null);
+        setSelectedStudents([]);
       }, 2000);
     } catch (e: any) {
       let msg = 'Failed to register parent.';
@@ -162,25 +170,32 @@ export default function AdminRegisterParentScreen() {
               />
             </View>
 
-            <Text style={styles.sectionLabel}>LINK TO STUDENT (OPTIONAL)</Text>
+            <Text style={styles.sectionLabel}>LINK TO STUDENTS (OPTIONAL)</Text>
             {loadingStudents ? (
               <ActivityIndicator size="small" color={COLORS.green} style={{ marginVertical: 10 }} />
             ) : students.length === 0 ? (
               <Text style={styles.emptyText}>No students registered yet. Add students first.</Text>
             ) : (
               <View style={styles.studentList}>
-                {students.map(s => (
-                  <TouchableOpacity
-                    key={s.id}
-                    style={[styles.studentChip, selectedStudent === s.id && styles.studentChipActive]}
-                    onPress={() => setSelectedStudent(selectedStudent === s.id ? null : s.id)}
-                  >
-                    <Text style={[styles.studentChipText, selectedStudent === s.id && styles.studentChipTextActive]}>
-                      {s.firstName} {s.lastName} ({s.className})
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {students.map(s => {
+                  const active = selectedStudents.includes(s.id);
+                  return (
+                    <TouchableOpacity
+                      key={s.id}
+                      style={[styles.studentChip, active && styles.studentChipActive]}
+                      onPress={() => toggleStudent(s.id)}
+                    >
+                      {active && <Text style={styles.checkIcon}>✓ </Text>}
+                      <Text style={[styles.studentChipText, active && styles.studentChipTextActive]}>
+                        {s.firstName} {s.lastName} ({s.className})
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+            )}
+            {selectedStudents.length > 0 && (
+              <Text style={styles.selectedCount}>{selectedStudents.length} student{selectedStudents.length > 1 ? 's' : ''} selected</Text>
             )}
 
             {error !== '' && (
@@ -213,11 +228,13 @@ const styles = StyleSheet.create({
   inputGroup: { marginBottom: 14 },
   inputLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
   input: { borderWidth: 1, borderColor: '#E0DDD5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
-  studentList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-  studentChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#E0DDD5', backgroundColor: COLORS.gray },
+  studentList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  studentChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#E0DDD5', backgroundColor: COLORS.gray },
   studentChipActive: { borderColor: COLORS.green, backgroundColor: COLORS.greenLight },
   studentChipText: { fontSize: 12, fontWeight: '500', color: COLORS.textPrimary },
   studentChipTextActive: { color: COLORS.greenDark, fontWeight: '600' },
+  checkIcon: { fontSize: 12, fontWeight: '700', color: COLORS.greenDark },
+  selectedCount: { fontSize: 11, color: COLORS.green, fontWeight: '600', marginBottom: 14 },
   emptyText: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 14 },
   errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 12, marginBottom: 14 },
   errorText: { fontSize: 12, color: COLORS.red, fontWeight: '500' },

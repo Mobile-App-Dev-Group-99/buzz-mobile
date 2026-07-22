@@ -22,6 +22,7 @@ import StudentProfileScreen from './screens/student/StudentProfileScreen';
 import AdminDashboardScreen from './screens/admin/AdminDashboardScreen';
 import AdminProfileScreen from './screens/admin/AdminProfileScreen';
 import AdminStudentsScreen from './screens/admin/AdminStudentsScreen';
+import AdminActionsScreen from './screens/admin/AdminActionsScreen';
 import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScreen';
 import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
 import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
@@ -354,24 +355,9 @@ export default function App() {
             options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>≡</Text> }}
           />
           <Tab.Screen
-            name="Add Student"
-            component={AdminRegisterStudentScreen}
+            name="Actions"
+            component={AdminActionsScreen}
             options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>+</Text> }}
-          />
-          <Tab.Screen
-            name="Add Parent"
-            component={AdminRegisterParentScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>+</Text> }}
-          />
-          <Tab.Screen
-            name="Add Teacher"
-            component={AdminRegisterTeacherScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>+</Text> }}
-          />
-          <Tab.Screen
-            name="Assign Class"
-            component={AdminAssignTeacherScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>→</Text> }}
           />
           <Tab.Screen
             name="Profile"
@@ -379,6 +365,26 @@ export default function App() {
           >
             {() => <AdminProfileScreen onLogout={handleLogout} />}
           </Tab.Screen>
+          <Tab.Screen
+            name="RegisterStudent"
+            component={AdminRegisterStudentScreen}
+            options={{ tabBarButton: () => null }}
+          />
+          <Tab.Screen
+            name="RegisterParent"
+            component={AdminRegisterParentScreen}
+            options={{ tabBarButton: () => null }}
+          />
+          <Tab.Screen
+            name="RegisterTeacher"
+            component={AdminRegisterTeacherScreen}
+            options={{ tabBarButton: () => null }}
+          />
+          <Tab.Screen
+            name="AssignClass"
+            component={AdminAssignTeacherScreen}
+            options={{ tabBarButton: () => null }}
+          />
         </Tab.Navigator>
       </NavigationContainer>
     );

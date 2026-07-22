@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../src/services/api';
 
@@ -9,15 +9,6 @@ const COLORS = {
   red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
   white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
 };
-
-const MENU_ITEMS = [
-  { id: '1', title: 'Notification Settings', sub: 'Manage your alert preferences', icon: '!' },
-  { id: '2', title: 'Change Password', sub: 'Update your account password', icon: '#' },
-  { id: '3', title: 'SMS Fallback', sub: 'Enable SMS alerts for no internet', icon: '→' },
-  { id: '4', title: 'Language', sub: 'English', icon: '≡' },
-  { id: '5', title: 'Help & Support', sub: 'Contact your school admin', icon: '?' },
-  { id: '6', title: 'Terms & Privacy Policy', sub: 'Read our policies', icon: '≡' },
-];
 
 export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [parent, setParent] = useState<any>(null);
@@ -95,9 +86,9 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
             <Text style={styles.cardIcon}>◎</Text>
-              <View style={styles.cardBody}>
-                <Text style={styles.cardLabel}>Name</Text>
-                <Text style={styles.cardVal}>{parentName}</Text>
+            <View style={styles.cardBody}>
+              <Text style={styles.cardLabel}>Name</Text>
+              <Text style={styles.cardVal}>{parentName}</Text>
             </View>
           </View>
         </View>
@@ -128,19 +119,59 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
 
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
-          {MENU_ITEMS.map((item, index) => (
-            <View key={item.id}>
-              <TouchableOpacity style={styles.menuRow}>
-                <Text style={styles.menuIcon}>{item.icon}</Text>
-                <View style={styles.menuBody}>
-                  <Text style={styles.menuTitle}>{item.title}</Text>
-                  <Text style={styles.menuSub}>{item.sub}</Text>
-                </View>
-                <Text style={styles.menuArrow}>›</Text>
-              </TouchableOpacity>
-              {index < MENU_ITEMS.length - 1 && <View style={styles.cardDivider} />}
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Notification Settings', 'Manage which alerts you receive for your children\u2019s attendance, exeats, and absences.')}>
+            <Text style={styles.menuIcon}>!</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Notification Settings</Text>
+              <Text style={styles.menuSub}>Manage your alert preferences</Text>
             </View>
-          ))}
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Change Password', 'Please contact your school administrator to change your password.')}>
+            <Text style={styles.menuIcon}>#</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Change Password</Text>
+              <Text style={styles.menuSub}>Update your account password</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('SMS Fallback', 'SMS alerts for parents without internet will be available in a future update.')}>
+            <Text style={styles.menuIcon}>→</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>SMS Fallback</Text>
+              <Text style={styles.menuSub}>Enable SMS alerts for no internet</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Language', 'English\n\nAdditional languages will be supported in a future update.')}>
+            <Text style={styles.menuIcon}>≡</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Language</Text>
+              <Text style={styles.menuSub}>English</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Help & Support', 'BuzzApp v1.5\nGroup 99 · CodeQuest 2026\n\nFor support, contact your school administrator.')}>
+            <Text style={styles.menuIcon}>?</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Help & Support</Text>
+              <Text style={styles.menuSub}>Contact your school admin</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
+          <View style={styles.cardDivider} />
+          <TouchableOpacity style={styles.menuRow} onPress={() => Alert.alert('Terms & Privacy Policy', 'By using BuzzApp, your data is handled in accordance with FERPA and local data protection regulations.\n\nFull policy coming soon.')}>
+            <Text style={styles.menuIcon}>≡</Text>
+            <View style={styles.menuBody}>
+              <Text style={styles.menuTitle}>Terms & Privacy Policy</Text>
+              <Text style={styles.menuSub}>Read our policies</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </TouchableOpacity>
         </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
