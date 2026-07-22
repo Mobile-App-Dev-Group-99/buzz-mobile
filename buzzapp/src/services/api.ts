@@ -5,20 +5,20 @@ import { Platform } from 'react-native';
 const LOCAL_IP = '100.112.31.152';
 
 const AUTH_BASE = Platform.select({
-  android: `http://${LOCAL_IP}:8081`,
-  ios: `http://${LOCAL_IP}:8081`,
+  android: 'https://auth-service-bpwr.onrender.com',
+  ios: 'https://auth-service-bpwr.onrender.com',
   default: 'http://localhost:8081',
 });
 
 const ATTENDANCE_BASE = Platform.select({
-  android: `http://${LOCAL_IP}:8082`,
-  ios: `http://${LOCAL_IP}:8082`,
+  android: 'https://attendance-service-40dn.onrender.com',
+  ios: 'https://attendance-service-40dn.onrender.com',
   default: 'http://localhost:8082',
 });
 
 const SAFETY_BASE = Platform.select({
-  android: `http://${LOCAL_IP}:8083`,
-  ios: `http://${LOCAL_IP}:8083`,
+  android: 'https://safety-service-djmq.onrender.com',
+  ios: 'https://safety-service-djmq.onrender.com',
   default: 'http://localhost:8083',
 });
 
