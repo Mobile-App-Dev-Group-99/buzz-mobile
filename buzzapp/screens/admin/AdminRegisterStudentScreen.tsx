@@ -24,6 +24,8 @@ const TYPES = [
 export default function AdminRegisterStudentScreen() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
   const [gender, setGender] = useState('');
@@ -33,7 +35,7 @@ export default function AdminRegisterStudentScreen() {
   const [success, setSuccess] = useState(false);
 
   const className = selectedGrade && selectedClass ? `${selectedGrade} ${selectedClass}` : '';
-  const allFilled = firstName && lastName && className && gender && studentType;
+  const allFilled = firstName && lastName && email && password && className && gender && studentType;
 
   async function handleSubmit() {
     if (!allFilled) return;
@@ -42,13 +44,15 @@ export default function AdminRegisterStudentScreen() {
 
     try {
       await attendanceApi.post('/api/admin/student', {
-        firstName, lastName, className, gender, studentType,
+        firstName, lastName, email, password, className, gender, studentType,
       });
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
         setFirstName('');
         setLastName('');
+        setEmail('');
+        setPassword('');
         setSelectedGrade('');
         setSelectedClass('');
         setGender('');
@@ -105,6 +109,33 @@ export default function AdminRegisterStudentScreen() {
                 placeholderTextColor="#ccc"
                 value={lastName}
                 onChangeText={(t) => { setLastName(t); setError(''); }}
+              />
+            </View>
+
+            <Text style={styles.sectionLabel}>LOGIN CREDENTIALS</Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Email</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="student@school.com"
+                placeholderTextColor="#ccc"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={(t) => { setEmail(t); setError(''); }}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Min 6 characters"
+                placeholderTextColor="#ccc"
+                secureTextEntry
+                value={password}
+                onChangeText={(t) => { setPassword(t); setError(''); }}
               />
             </View>
 

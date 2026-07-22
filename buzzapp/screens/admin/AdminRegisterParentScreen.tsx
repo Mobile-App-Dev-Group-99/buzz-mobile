@@ -21,6 +21,8 @@ export default function AdminRegisterParentScreen() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<number | null>(null);
   const [loadingStudents, setLoadingStudents] = useState(true);
@@ -28,7 +30,7 @@ export default function AdminRegisterParentScreen() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
-  const allFilled = firstName && lastName;
+  const allFilled = firstName && lastName && email && password;
 
   useEffect(() => {
     (async () => {
@@ -47,7 +49,7 @@ export default function AdminRegisterParentScreen() {
 
     try {
       const parentRes = await attendanceApi.post('/api/admin/parent', {
-        firstName, lastName, phone: phone || undefined,
+        firstName, lastName, phone: phone || undefined, email, password,
       });
 
       if (selectedStudent) {
@@ -63,6 +65,8 @@ export default function AdminRegisterParentScreen() {
         setFirstName('');
         setLastName('');
         setPhone('');
+        setEmail('');
+        setPassword('');
         setSelectedStudent(null);
       }, 2000);
     } catch (e: any) {
@@ -128,6 +132,33 @@ export default function AdminRegisterParentScreen() {
                 keyboardType="phone-pad"
                 value={phone}
                 onChangeText={(t) => { setPhone(t); setError(''); }}
+              />
+            </View>
+
+            <Text style={styles.sectionLabel}>LOGIN CREDENTIALS</Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Email</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="parent@email.com"
+                placeholderTextColor="#ccc"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={(t) => { setEmail(t); setError(''); }}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Password</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Min 6 characters"
+                placeholderTextColor="#ccc"
+                secureTextEntry
+                value={password}
+                onChangeText={(t) => { setPassword(t); setError(''); }}
               />
             </View>
 
