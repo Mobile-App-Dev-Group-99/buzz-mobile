@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
@@ -10,104 +9,180 @@ const COLORS = {
   white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
 };
 
-type StudentStatus = 'present' | 'late' | 'absent';
-
-function getStatusStyle(status: StudentStatus) {
-  if (status === 'present') return { bg: COLORS.greenLight, text: COLORS.greenDark, label: 'Present' };
-  if (status === 'late') return { bg: COLORS.amberLight, text: COLORS.amber, label: 'Late' };
-  return { bg: COLORS.redLight, text: COLORS.red, label: 'Absent' };
+interface RosterStudent {
+  id: number;
+  firstName: string;
+  lastName: string;
+  className: string;
+  todayStatus: string;
+  todayLate: boolean;
 }
 
-export default function TeacherHomeScreen() {
-  const [summary, setSummary] = useState<any>(null);
+export default function TeacherHomeScreen({ navigation }: any) {
+  const [className, setClassName] = useState('');
+  const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [username, setUsername] = useState('');
+  const [marking, setMarking] = useState<number | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      const name = await SecureStore.getItemAsync('user_username');
-      setUsername(name || 'Teacher');
-      try {
-        const res = await attendanceApi.get('/api/attendance/summary/today');
-        setSummary(res.data);
-      } catch (e) { }
-      setLoading(false);
-    })();
+  const loadRoster = useCallback(async () => {
+    try {
+      const classRes = await attendanceApi.get('/api/teacher/me/class');
+      const data = classRes.data;
+      if (!data.assigned || !data.className) {
+        setClassName('');
+        setRoster([]);
+        setLoading(false);
+        return;
+      }
+      setClassName(data.className);
+
+      const rosterRes = await attendanceApi.get(`/api/attendance/class/${data.className}/roster`);
+      setRoster(rosterRes.data || []);
+    } catch (e) { }
+    setLoading(false);
   }, []);
 
-  const present = summary?.presentToday || 0;
-  const late = summary?.lateArrivals || 0;
-  const absent = summary?.absent || 0;
-  const total = present + late + absent;
+  useEffect(() => { loadRoster(); }, [loadRoster]);
+
+  const markStudent = async (studentId: number, status: string) => {
+    setMarking(studentId);
+    try {
+      await attendanceApi.post('/api/attendance/manual', { studentId, status });
+      setRoster(prev => prev.map(s => {
+        if (s.id === studentId) {
+          return {
+            ...s,
+            todayStatus: status.toUpperCase(),
+            todayLate: status.toUpperCase() === 'LATE',
+          };
+        }
+        return s;
+      }));
+    } catch (e: any) {
+      Alert.alert('Error', e?.response?.data?.message || 'Failed to mark attendance');
+    }
+    setMarking(null);
+  };
+
+  const presentCount = roster.filter(s => s.todayStatus === 'ARRIVED' || s.todayStatus === 'PRESENT').length;
+  const lateCount = roster.filter(s => s.todayStatus === 'LATE').length;
+  const absentCount = roster.filter(s => s.todayStatus === 'ABSENT' || s.todayStatus === 'NOT_MARKED').length;
+
+  const getStatusColor = (status: string) => {
+    if (status === 'ARRIVED' || status === 'PRESENT') return COLORS.green;
+    if (status === 'LATE') return COLORS.amber;
+    if (status === 'ABSENT') return COLORS.red;
+    return '#ccc';
+  };
+
+  const getStatusLabel = (status: string) => {
+    if (status === 'ARRIVED' || status === 'PRESENT') return 'Present';
+    if (status === 'LATE') return 'Late';
+    if (status === 'ABSENT') return 'Absent';
+    return 'Not Marked';
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color={COLORS.green} />
+      </View>
+    );
+  }
+
+  if (!className) {
+    return (
+      <View style={styles.root}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Attendance</Text>
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
+          <Text style={{ fontSize: 16, color: COLORS.textSecondary, textAlign: 'center' }}>
+            No class assigned. Ask your admin to assign you to a class.
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <View style={styles.logoRow}>
-            <View style={styles.logoMark}><Text style={styles.logoIcon}>B</Text></View>
-            <Text style={styles.logoText}>BuzzApp</Text>
-          </View>
-          <View style={styles.liveBadge}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveText}>LIVE</Text>
-          </View>
-        </View>
-        <Text style={styles.className}>Today's Attendance</Text>
-        <Text style={styles.classDate}>{username}</Text>
+        <Text style={styles.headerTitle}>{className}</Text>
+        <Text style={styles.headerSub}>Class Roster · {roster.length} students</Text>
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>{loading ? '—' : present}</Text>
+            <Text style={styles.statVal}>{presentCount}</Text>
             <Text style={styles.statLabel}>Present</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statVal, { color: COLORS.amber }]}>{loading ? '—' : late}</Text>
+            <Text style={[styles.statVal, { color: COLORS.amber }]}>{lateCount}</Text>
             <Text style={styles.statLabel}>Late</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statVal, { color: '#E24B4A' }]}>{loading ? '—' : absent}</Text>
+            <Text style={[styles.statVal, { color: '#E24B4A' }]}>{absentCount}</Text>
             <Text style={styles.statLabel}>Absent</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>{loading ? '—' : total}</Text>
+            <Text style={styles.statVal}>{roster.length}</Text>
             <Text style={styles.statLabel}>Total</Text>
           </View>
         </View>
       </View>
 
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-        {loading ? (
-          <ActivityIndicator size="large" color={COLORS.green} style={{ marginTop: 40 }} />
-        ) : !summary ? (
+        {roster.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>No attendance data today</Text>
+            <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>No students in this class yet</Text>
           </View>
         ) : (
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryTitle}>Today's Summary</Text>
-            <View style={styles.summaryRow}>
-              <View style={styles.summaryItem}>
-                <Text style={styles.summaryVal}>{present}</Text>
-                <Text style={styles.summaryLabel}>Present</Text>
+          roster.map((student) => {
+            const statusColor = getStatusColor(student.todayStatus);
+            const isMarking = marking === student.id;
+            return (
+              <View key={student.id} style={styles.studentCard}>
+                <View style={styles.studentInfo}>
+                  <View style={[styles.studentAvatar, { backgroundColor: statusColor }]}>
+                    <Text style={styles.studentAvatarText}>
+                      {(student.firstName?.[0] || '').toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.studentName}>{student.firstName} {student.lastName}</Text>
+                    <Text style={[styles.studentStatus, { color: statusColor }]}>
+                      {getStatusLabel(student.todayStatus)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.markButtons}>
+                  <TouchableOpacity
+                    style={[styles.markBtn, styles.markBtnPresent, isMarking && { opacity: 0.5 }]}
+                    onPress={() => markStudent(student.id, 'PRESENT')}
+                    disabled={isMarking}
+                  >
+                    <Text style={styles.markBtnText}>✓</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.markBtn, styles.markBtnLate, isMarking && { opacity: 0.5 }]}
+                    onPress={() => markStudent(student.id, 'LATE')}
+                    disabled={isMarking}
+                  >
+                    <Text style={styles.markBtnText}>L</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.markBtn, styles.markBtnAbsent, isMarking && { opacity: 0.5 }]}
+                    onPress={() => markStudent(student.id, 'ABSENT')}
+                    disabled={isMarking}
+                  >
+                    <Text style={styles.markBtnText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-              <View style={styles.summaryItem}>
-                <Text style={[styles.summaryVal, { color: COLORS.amber }]}>{late}</Text>
-                <Text style={styles.summaryLabel}>Late</Text>
-              </View>
-              <View style={styles.summaryItem}>
-                <Text style={[styles.summaryVal, { color: COLORS.red }]}>{absent}</Text>
-                <Text style={styles.summaryLabel}>Absent</Text>
-              </View>
-            </View>
-            {total > 0 && (
-              <Text style={styles.summaryRate}>
-                {Math.round(((present + late) / total) * 100)}% attendance rate today
-              </Text>
-            )}
-          </View>
+            );
+          })
         )}
         <View style={{ height: 30 }} />
       </ScrollView>
@@ -118,27 +193,28 @@ export default function TeacherHomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.gray },
   header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logoMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center' },
-  logoIcon: { fontSize: 14 },
-  logoText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
-  liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(29,158,117,0.2)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.green },
-  liveText: { fontSize: 10, fontWeight: '700', color: COLORS.green, letterSpacing: 1 },
-  className: { fontSize: 18, fontWeight: '700', color: COLORS.white, marginBottom: 2 },
-  classDate: { fontSize: 12, color: '#666', marginBottom: 14 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.white, marginBottom: 2 },
+  headerSub: { fontSize: 12, color: '#888', marginBottom: 14 },
   statsRow: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 12 },
   statItem: { flex: 1, alignItems: 'center' },
   statVal: { fontSize: 20, fontWeight: '700', color: COLORS.white },
   statLabel: { fontSize: 10, color: '#666', marginTop: 2 },
   statDivider: { width: 0.5, backgroundColor: 'rgba(255,255,255,0.1)' },
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-  summaryCard: { backgroundColor: COLORS.white, borderRadius: 14, padding: 18, borderWidth: 0.5, borderColor: '#E0DDD5' },
-  summaryTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 14 },
-  summaryRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
-  summaryItem: { flex: 1, alignItems: 'center', backgroundColor: COLORS.gray, borderRadius: 10, padding: 12 },
-  summaryVal: { fontSize: 24, fontWeight: '700', color: COLORS.greenDark },
-  summaryLabel: { fontSize: 11, color: COLORS.textSecondary, marginTop: 4 },
-  summaryRate: { fontSize: 13, fontWeight: '600', color: COLORS.greenDark, textAlign: 'center' },
+  studentCard: {
+    backgroundColor: COLORS.white, borderRadius: 14, padding: 14,
+    borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+  },
+  studentInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  studentAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  studentAvatarText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
+  studentName: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
+  studentStatus: { fontSize: 11, fontWeight: '500', marginTop: 1 },
+  markButtons: { flexDirection: 'row', gap: 6 },
+  markBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  markBtnPresent: { backgroundColor: COLORS.greenLight },
+  markBtnLate: { backgroundColor: COLORS.amberLight },
+  markBtnAbsent: { backgroundColor: COLORS.redLight },
+  markBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.dark },
 });
