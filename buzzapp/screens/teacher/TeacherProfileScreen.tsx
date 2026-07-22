@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { authApi } from '../../src/services/api';
+import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -13,6 +13,8 @@ const COLORS = {
 export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
+  const [className, setClassName] = useState('');
+  const [studentCount, setStudentCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,6 +24,14 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         const storedUsername = await SecureStore.getItemAsync('user_username');
         setEmail(storedEmail || '');
         setUsername(storedUsername || storedEmail?.split('@')[0] || '');
+
+        const classRes = await attendanceApi.get('/api/teacher/me/class');
+        const data = classRes.data;
+        setClassName(data.className || '');
+        if (data.className) {
+          const stuRes = await attendanceApi.get(`/api/admin/students/class/${data.className}`);
+          setStudentCount((stuRes.data || []).length);
+        }
       } catch (e) { }
       setLoading(false);
     })();
@@ -44,7 +54,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.headerTitle}>Profile</Text>
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials || '👤'}</Text>
+            <Text style={styles.avatarText}>{initials || '?'}</Text>
           </View>
           <View style={styles.avatarBadge}>
             <Text style={styles.avatarBadgeText}>✓</Text>
@@ -54,17 +64,17 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.teacherRole}>Teacher · {email}</Text>
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statVal}>{studentCount || '—'}</Text>
             <Text style={styles.statLabel}>Students</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statVal}>{className || '—'}</Text>
             <Text style={styles.statLabel}>My Class</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statVal}>{studentCount > 0 ? '✓' : '—'}</Text>
             <Text style={styles.statLabel}>Avg Attend.</Text>
           </View>
         </View>
@@ -74,17 +84,17 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📧</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Email</Text>
+<Text style={styles.cardIcon}>✉</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>Email</Text>
               <Text style={styles.cardVal}>{email || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>👤</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Username</Text>
+<Text style={styles.cardIcon}>◎</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>Username</Text>
               <Text style={styles.cardVal}>{username || '—'}</Text>
             </View>
           </View>
@@ -93,7 +103,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🔔</Text>
+            <Text style={styles.menuIcon}>!</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Notification Settings</Text>
               <Text style={styles.menuSub}>Manage alert preferences</Text>
@@ -102,7 +112,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🔒</Text>
+            <Text style={styles.menuIcon}>#</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Change Password</Text>
               <Text style={styles.menuSub}>Update your password</Text>
@@ -111,7 +121,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>❓</Text>
+            <Text style={styles.menuIcon}>?</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Help & Support</Text>
               <Text style={styles.menuSub}>Contact school admin</Text>
@@ -120,7 +130,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>📄</Text>
+            <Text style={styles.menuIcon}>≡</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Terms & Privacy Policy</Text>
               <Text style={styles.menuSub}>Read our policies</Text>
@@ -130,11 +140,11 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
-          <Text style={styles.logoutIcon}>🚪</Text>
+          <Text style={styles.logoutIcon}>✕</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026</Text>
+        <Text style={styles.version}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
         <View style={{ height: 30 }} />
       </ScrollView>
     </View>

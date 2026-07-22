@@ -160,11 +160,11 @@ export default function GateScanScreen() {
   function getStatusMessage() {
     switch (scanState) {
       case 'matched': return 'ARRIVED ✓';
-      case 'late': return 'LATE ARRIVAL ⏰';
+      case 'late': return 'LATE ARRIVAL !';
       case 'unknown': return 'UNKNOWN FINGERPRINT';
       case 'duplicate': return 'ALREADY SCANNED';
       case 'exeat_warning': return 'NO APPROVED EXEAT ⚠️';
-      case 'departed': return 'DEPARTED 🚪';
+      case 'departed': return 'DEPARTED';
       case 'scanning': return 'SCANNING...';
       default: return 'PLACE THUMB ON SCANNER';
     }
@@ -177,7 +177,7 @@ export default function GateScanScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={styles.logoMark}>
-            <Text style={styles.logoIcon}>👆</Text>
+            <Text style={styles.logoIcon}>B</Text>
           </View>
           <View>
             <Text style={styles.logoText}>BuzzApp Gate Terminal</Text>
@@ -213,7 +213,7 @@ export default function GateScanScreen() {
             <Animated.View style={[styles.fingerWrap, { transform: [{ scale: pulseAnim }] }]}>
               <View style={styles.fingerOuter}>
                 <View style={styles.fingerInner}>
-                  <Text style={styles.fingerEmoji}>👆</Text>
+                  <Text style={styles.fingerEmoji}>SCAN</Text>
                 </View>
               </View>
             </Animated.View>
@@ -228,7 +228,7 @@ export default function GateScanScreen() {
             <View style={styles.fingerWrap}>
               <View style={[styles.fingerOuter, { borderColor: 'rgba(255,255,255,0.5)' }]}>
                 <View style={styles.fingerInner}>
-                  <Text style={styles.fingerEmoji}>👆</Text>
+                  <Text style={styles.fingerEmoji}>SCAN</Text>
                 </View>
               </View>
             </View>
@@ -250,7 +250,7 @@ export default function GateScanScreen() {
                     : COLORS.greenDark
               }]}>
                 <Text style={styles.photoBadgeText}>
-                  {scanState === 'late' ? '⏰' : scanState === 'departed' ? '🚪' : '✓'}
+                  {scanState === 'late' ? '!' : scanState === 'departed' ? '-' : '✓'}
                 </Text>
               </View>
             </View>
@@ -263,10 +263,10 @@ export default function GateScanScreen() {
             <View style={styles.eventRow}>
               <View style={styles.eventBadge}>
                 <Text style={styles.eventBadgeText}>
-                  {currentResult.eventType === 'ARRIVAL' ? '🚶 ARRIVAL' : '🚪 DEPARTURE'}
+                  {currentResult.eventType === 'ARRIVAL' ? 'ARRIVAL' : 'DEPARTURE'}
                 </Text>
               </View>
-              <Text style={styles.notifText}>📱 Parent notified</Text>
+              <Text style={styles.notifText}>Parent notified</Text>
             </View>
           </Animated.View>
         )}
@@ -276,7 +276,7 @@ export default function GateScanScreen() {
           <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
             <View style={styles.photoWrap}>
               <View style={[styles.photo, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
-                <Text style={{ fontSize: 40 }}>❓</Text>
+                <Text style={{ fontSize: 40 }}>?</Text>
               </View>
             </View>
             <Text style={styles.studentName}>Unknown Fingerprint</Text>
@@ -310,7 +310,7 @@ export default function GateScanScreen() {
           <Animated.View style={[styles.resultContainer, { opacity: fadeAnim }]}>
             <View style={styles.photoWrap}>
               <View style={[styles.photo, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
-                <Text style={{ fontSize: 40 }}>🚫</Text>
+                <Text style={{ fontSize: 40 }}>!</Text>
               </View>
             </View>
             <Text style={styles.studentName}>{currentResult.studentName}</Text>
@@ -332,19 +332,19 @@ export default function GateScanScreen() {
             <Text style={styles.demoBtnText}>✓ Match</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('late')}>
-            <Text style={styles.demoBtnText}>⏰ Late</Text>
+            <Text style={styles.demoBtnText}>Late</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.blue }]} onPress={() => simulateScan('departed')}>
-            <Text style={styles.demoBtnText}>🚪 Depart</Text>
+            <Text style={styles.demoBtnText}>Depart</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('unknown')}>
-            <Text style={styles.demoBtnText}>❓ Unknown</Text>
+            <Text style={styles.demoBtnText}>Unknown</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('duplicate')}>
-            <Text style={styles.demoBtnText}>⟳ Duplicate</Text>
+            <Text style={styles.demoBtnText}>Duplicate</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('exeat_warning')}>
-            <Text style={styles.demoBtnText}>🚫 No Exeat</Text>
+            <Text style={styles.demoBtnText}>No Exeat</Text>
           </TouchableOpacity>
         </View>
         <Text style={[styles.demoLabel, { marginTop: 10 }]}>MANUAL — Enter student ID:</Text>

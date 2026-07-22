@@ -46,10 +46,10 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         <Text style={styles.headerTitle}>Admin Profile</Text>
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials || '👤'}</Text>
+            <Text style={styles.avatarText}>{initials || '?'}</Text>
           </View>
           <View style={styles.avatarBadge}>
-            <Text style={styles.avatarBadgeText}>⚙️</Text>
+            <Text style={styles.avatarBadgeText}>✓</Text>
           </View>
         </View>
         <Text style={styles.adminName}>{name}</Text>
@@ -76,25 +76,25 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📧</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Email</Text>
+<Text style={styles.cardIcon}>✉</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>Email</Text>
               <Text style={styles.cardVal}>{email || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>👤</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Username</Text>
+<Text style={styles.cardIcon}>◉</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>Username</Text>
               <Text style={styles.cardVal}>{username || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>🏫</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>School ID</Text>
+<Text style={styles.cardIcon}>#</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>School ID</Text>
               <Text style={styles.cardVal}>{schoolId || '—'}</Text>
             </View>
           </View>
@@ -103,7 +103,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🏫</Text>
+            <Text style={styles.menuIcon}>⚙</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>School Settings</Text>
               <Text style={styles.menuSub}>Configure school info and gates</Text>
@@ -112,7 +112,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🔔</Text>
+            <Text style={styles.menuIcon}>!</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Alert Settings</Text>
               <Text style={styles.menuSub}>Set absence and late thresholds</Text>
@@ -121,7 +121,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>📱</Text>
+            <Text style={styles.menuIcon}>✉</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>SMS Fallback</Text>
               <Text style={styles.menuSub}>Enable SMS for non-smartphone parents</Text>
@@ -130,7 +130,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🔒</Text>
+            <Text style={styles.menuIcon}>✎</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Change Password</Text>
               <Text style={styles.menuSub}>Update admin password</Text>
@@ -139,7 +139,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>📊</Text>
+            <Text style={styles.menuIcon}>≡</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Export Reports</Text>
               <Text style={styles.menuSub}>Download attendance and exeat reports</Text>
@@ -148,7 +148,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>❓</Text>
+            <Text style={styles.menuIcon}>?</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Help & Support</Text>
               <Text style={styles.menuSub}>Contact BuzzApp support</Text>
@@ -158,7 +158,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
-          <Text style={styles.logoutIcon}>🚪</Text>
+          <Text style={styles.logoutIcon}>✕</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 

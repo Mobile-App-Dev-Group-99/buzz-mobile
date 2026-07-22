@@ -50,7 +50,6 @@ export default function ResultsScreen() {
         </View>
       </View>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>📋</Text>
         <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8, textAlign: 'center' }}>
           Coming Soon
         </Text>

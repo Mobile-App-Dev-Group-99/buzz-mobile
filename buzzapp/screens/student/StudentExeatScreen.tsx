@@ -11,11 +11,11 @@ const COLORS = {
 };
 
 const REASONS = [
-  { id: '1', label: 'Home Weekend', icon: '🏠' },
-  { id: '2', label: 'Medical', icon: '🏥' },
-  { id: '3', label: 'Family Emergency', icon: '👨‍👩‍👧' },
-  { id: '4', label: 'Bereavement', icon: '🕊️' },
-  { id: '5', label: 'Other', icon: '📝' },
+  { id: '1', label: 'Home Weekend' },
+  { id: '2', label: 'Medical' },
+  { id: '3', label: 'Family Emergency' },
+  { id: '4', label: 'Bereavement' },
+  { id: '5', label: 'Other' },
 ];
 
 function getHistoryStyle(status: string) {
@@ -79,7 +79,7 @@ export default function StudentExeatScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
-            <View style={styles.logoMark}><Text style={styles.logoIcon}>👆</Text></View>
+            <View style={styles.logoMark}><Text style={styles.logoIcon}>B</Text></View>
             <Text style={styles.logoText}>BuzzApp</Text>
           </View>
         </View>
@@ -109,14 +109,12 @@ export default function StudentExeatScreen() {
           <View>
             {submitted ? (
               <View style={styles.successCard}>
-                <Text style={styles.successIcon}>✅</Text>
-                <Text style={styles.successTitle}>Request Submitted!</Text>
+                <Text style={styles.successTitle}>Request Submitted</Text>
                 <Text style={styles.successSub}>Your teacher will review and approve your exeat request shortly.</Text>
               </View>
             ) : (
               <View>
                 <View style={styles.infoCard}>
-                  <Text style={styles.infoIcon}>ℹ️</Text>
                   <Text style={styles.infoText}>
                     Submit your exeat request here. Your teacher must approve it before you can leave school premises.
                   </Text>
@@ -130,7 +128,6 @@ export default function StudentExeatScreen() {
                       style={[styles.reasonCard, selectedReason === reason.id && styles.reasonCardActive]}
                       onPress={() => setSelectedReason(reason.id)}
                     >
-                      <Text style={styles.reasonIcon}>{reason.icon}</Text>
                       <Text style={[styles.reasonLabel, selectedReason === reason.id && styles.reasonLabelActive]}>
                         {reason.label}
                       </Text>
@@ -169,8 +166,7 @@ export default function StudentExeatScreen() {
               <ActivityIndicator size="large" color={COLORS.green} style={{ marginTop: 40 }} />
             ) : history.length === 0 ? (
               <View style={{ alignItems: 'center', paddingTop: 60 }}>
-                <Text style={{ fontSize: 40, marginBottom: 10 }}>📋</Text>
-                <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>No exeat history</Text>
+                <Text style={{ fontSize: 14, color: COLORS.textSecondary, marginBottom: 10 }}>No exeat history</Text>
               </View>
             ) : (
               history.map((item: any, index: number) => {
@@ -186,14 +182,14 @@ export default function StudentExeatScreen() {
                     <View style={styles.historyDivider} />
                     {item.expectedReturn && (
                         <View style={styles.historyRow}>
-                          <Text style={styles.historyIcon}>🚪</Text>
+                          <Text style={styles.historyIcon}>-</Text>
                           <Text style={styles.historyLabel}>Expected:</Text>
                           <Text style={styles.historyVal}>{new Date(item.expectedReturn).toLocaleString()}</Text>
                         </View>
                     )}
                     {item.actualReturn && (
                         <View style={styles.historyRow}>
-                          <Text style={styles.historyIcon}>🏫</Text>
+                          <Text style={styles.historyIcon}>-</Text>
                           <Text style={styles.historyLabel}>Returned:</Text>
                           <Text style={styles.historyVal}>{new Date(item.actualReturn).toLocaleString()}</Text>
                         </View>

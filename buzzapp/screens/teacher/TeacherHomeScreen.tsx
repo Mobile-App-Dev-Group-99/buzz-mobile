@@ -45,7 +45,7 @@ export default function TeacherHomeScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
-            <View style={styles.logoMark}><Text style={styles.logoIcon}>👆</Text></View>
+            <View style={styles.logoMark}><Text style={styles.logoIcon}>B</Text></View>
             <Text style={styles.logoText}>BuzzApp</Text>
           </View>
           <View style={styles.liveBadge}>
@@ -83,7 +83,6 @@ export default function TeacherHomeScreen() {
           <ActivityIndicator size="large" color={COLORS.green} style={{ marginTop: 40 }} />
         ) : !summary ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <Text style={{ fontSize: 40, marginBottom: 10 }}>📋</Text>
             <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>No attendance data today</Text>
           </View>
         ) : (

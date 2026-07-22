@@ -23,7 +23,7 @@ const SAFETY_BASE = Platform.select({
 });
 
 function makeClient(baseURL: string) {
-  const client = axios.create({ baseURL, timeout: 15000 });
+  const client = axios.create({ baseURL, timeout: 60000 });
 
   client.interceptors.request.use(async (config) => {
     const token = await SecureStore.getItemAsync('jwt_token');

@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { safetyApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75',
@@ -16,112 +18,116 @@ const COLORS = {
   textSecondary: '#888888',
 };
 
-const MOCK_EXEATS = [
-  {
-    id: '1',
-    studentName: 'Kofi Mensah',
-    studentCode: 'BZ-2041',
-    class: 'SHS 2B',
-    reason: 'Medical appointment',
-    requestedAt: 'Today 8:30 AM',
-    expectedReturn: 'Today 2:00 PM',
-    status: 'pending',
-  },
-  {
-    id: '2',
-    studentName: 'Akua Asante',
-    studentCode: 'BZ-2099',
-    class: 'SHS 2B',
-    reason: 'Family emergency',
-    requestedAt: 'Today 9:15 AM',
-    expectedReturn: 'Tomorrow 8:00 AM',
-    status: 'pending',
-  },
-  {
-    id: '3',
-    studentName: 'Fiifi Owusu',
-    studentCode: 'BZ-2150',
-    class: 'SHS 2B',
-    reason: 'Dental appointment',
-    requestedAt: 'Yesterday 3:00 PM',
-    expectedReturn: 'Today 12:00 PM',
-    status: 'approved',
-  },
-  {
-    id: '4',
-    studentName: 'Yaw Darko',
-    studentCode: 'BZ-2201',
-    class: 'SHS 2B',
-    reason: 'Home weekend',
-    requestedAt: 'Yesterday 2:00 PM',
-    expectedReturn: 'Monday 8:00 AM',
-    status: 'denied',
-  },
-];
+type ExeatStatus = 'PENDING' | 'APPROVED' | 'DENIED' | 'RETURNED';
+type TabFilter = 'PENDING' | 'APPROVED' | 'DENIED';
 
-type ExeatStatus = 'pending' | 'approved' | 'denied';
+interface Exeat {
+  id: number;
+  studentId: number;
+  schoolId: number;
+  reason: string;
+  approvedBy: number | null;
+  expectedReturn: string | null;
+  actualReturn: string | null;
+  status: ExeatStatus;
+  createdAt: string;
+}
+
+function getStatusStyle(status: ExeatStatus) {
+  if (status === 'APPROVED' || status === 'RETURNED') return { bg: COLORS.greenLight, text: COLORS.greenDark, label: status === 'RETURNED' ? 'Returned' : 'Approved' };
+  if (status === 'DENIED') return { bg: COLORS.redLight, text: COLORS.red, label: 'Denied' };
+  return { bg: COLORS.amberLight, text: COLORS.amber, label: 'Pending' };
+}
+
+function formatDate(iso: string | null) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' +
+    d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
 
 export default function TeacherExeatScreen() {
-  const [exeats, setExeats] = useState(MOCK_EXEATS);
-  const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'denied'>('pending');
+  const [exeats, setExeats] = useState<Exeat[]>([]);
+  const [activeTab, setActiveTab] = useState<TabFilter>('PENDING');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [acting, setActing] = useState<number | null>(null);
+  const [userId, setUserId] = useState<number | null>(null);
 
-  function approve(id: string) {
-    setExeats(prev => prev.map(e => e.id === id ? { ...e, status: 'approved' } : e));
+  async function fetchExeats() {
+    try {
+      const res = await safetyApi.get('/api/exeat/school');
+      setExeats(res.data || []);
+    } catch (e) {}
   }
 
-  function deny(id: string) {
-    setExeats(prev => prev.map(e => e.id === id ? { ...e, status: 'denied' } : e));
+  useEffect(() => {
+    (async () => {
+      const uid = await SecureStore.getItemAsync('user_id');
+      if (uid) setUserId(Number(uid));
+      await fetchExeats();
+      setLoading(false);
+    })();
+  }, []);
+
+  async function onRefresh() {
+    setRefreshing(true);
+    await fetchExeats();
+    setRefreshing(false);
   }
 
-  const pending = exeats.filter(e => e.status === 'pending').length;
+  async function approve(id: number) {
+    if (!userId || acting !== null) return;
+    setActing(id);
+    try {
+      await safetyApi.put(`/api/exeat/${id}/approve`, { approvedBy: userId });
+      await fetchExeats();
+    } catch (e) {}
+    setActing(null);
+  }
+
+  async function deny(id: number) {
+    if (!userId || acting !== null) return;
+    setActing(id);
+    try {
+      await safetyApi.put(`/api/exeat/${id}/deny`, { approvedBy: userId });
+      await fetchExeats();
+    } catch (e) {}
+    setActing(null);
+  }
+
+  const pendingCount = exeats.filter(e => e.status === 'PENDING').length;
   const filtered = exeats.filter(e => e.status === activeTab);
-
-  function getStatusStyle(status: ExeatStatus) {
-    if (status === 'approved') return { bg: COLORS.greenLight, text: COLORS.greenDark, label: 'Approved' };
-    if (status === 'denied') return { bg: COLORS.redLight, text: COLORS.red, label: 'Denied' };
-    return { bg: COLORS.amberLight, text: COLORS.amber, label: 'Pending' };
-  }
 
   return (
     <View style={styles.root}>
-
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
             <View style={styles.logoMark}>
-              <Text style={styles.logoIcon}>👆</Text>
+              <Text style={styles.logoIcon}>B</Text>
             </View>
             <Text style={styles.logoText}>BuzzApp</Text>
           </View>
-          {pending > 0 && (
+          {pendingCount > 0 && (
             <View style={styles.pendingBadge}>
-              <Text style={styles.pendingBadgeText}>{pending} pending</Text>
+              <Text style={styles.pendingBadgeText}>{pendingCount} pending</Text>
             </View>
           )}
         </View>
         <Text style={styles.title}>Exeat Approvals</Text>
-        <Text style={styles.subtitle}>SHS 2B · Mr. Boateng</Text>
       </View>
 
-      {/* Coming soon banner */}
-      <View style={{ backgroundColor: '#FFF8E1', padding: 10, alignItems: 'center' }}>
-        <Text style={{ fontSize: 11, color: '#633806', fontWeight: '600' }}>
-          ⚠️ Exeat approval is in demo mode — aggregate endpoint coming soon
-        </Text>
-      </View>
-
-      {/* Tab bar */}
       <View style={styles.tabBar}>
-        {[
-          { key: 'pending', label: `Pending (${exeats.filter(e => e.status === 'pending').length})` },
-          { key: 'approved', label: `Approved (${exeats.filter(e => e.status === 'approved').length})` },
-          { key: 'denied', label: `Denied (${exeats.filter(e => e.status === 'denied').length})` },
-        ].map(tab => (
+        {([
+          { key: 'PENDING' as TabFilter, label: `Pending (${exeats.filter(e => e.status === 'PENDING').length})` },
+          { key: 'APPROVED' as TabFilter, label: `Approved (${exeats.filter(e => e.status === 'APPROVED' || e.status === 'RETURNED').length})` },
+          { key: 'DENIED' as TabFilter, label: `Denied (${exeats.filter(e => e.status === 'DENIED').length})` },
+        ]).map(tab => (
           <TouchableOpacity
             key={tab.key}
             style={[styles.tab, activeTab === tab.key && styles.tabActive]}
-            onPress={() => setActiveTab(tab.key as 'pending' | 'approved' | 'denied')}
+            onPress={() => setActiveTab(tab.key)}
           >
             <Text style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>
               {tab.label}
@@ -130,76 +136,82 @@ export default function TeacherExeatScreen() {
         ))}
       </View>
 
-      {/* List */}
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-        {filtered.length === 0 && (
-          <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>📋</Text>
-            <Text style={styles.emptyText}>No {activeTab} exeats</Text>
-          </View>
-        )}
-        {filtered.map(exeat => {
-          const style = getStatusStyle(exeat.status as ExeatStatus);
-          return (
-            <View key={exeat.id} style={styles.card}>
-              {/* Student info */}
-              <View style={styles.cardTop}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {exeat.studentName.split(' ').map(n => n[0]).join('')}
-                  </Text>
-                </View>
-                <View style={styles.cardInfo}>
-                  <Text style={styles.studentName}>{exeat.studentName}</Text>
-                  <Text style={styles.studentCode}>{exeat.studentCode} · {exeat.class}</Text>
-                </View>
-                <View style={[styles.statusBadge, { backgroundColor: style.bg }]}>
-                  <Text style={[styles.statusText, { color: style.text }]}>{style.label}</Text>
-                </View>
-              </View>
-
-              {/* Divider */}
-              <View style={styles.divider} />
-
-              {/* Details */}
-              <View style={styles.detailRow}>
-                <Text style={styles.detailIcon}>📝</Text>
-                <Text style={styles.detailLabel}>Reason:</Text>
-                <Text style={styles.detailVal}>{exeat.reason}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailIcon}>🕐</Text>
-                <Text style={styles.detailLabel}>Requested:</Text>
-                <Text style={styles.detailVal}>{exeat.requestedAt}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailIcon}>🔙</Text>
-                <Text style={styles.detailLabel}>Return by:</Text>
-                <Text style={styles.detailVal}>{exeat.expectedReturn}</Text>
-              </View>
-
-              {/* Action buttons for pending */}
-              {exeat.status === 'pending' && (
-                <View style={styles.actionRow}>
-                  <TouchableOpacity
-                    style={[styles.actionBtn, styles.approveBtn]}
-                    onPress={() => approve(exeat.id)}
-                  >
-                    <Text style={styles.approveBtnText}>✓ Approve</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionBtn, styles.denyBtn]}
-                    onPress={() => deny(exeat.id)}
-                  >
-                    <Text style={styles.denyBtnText}>✗ Deny</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+      {loading ? (
+        <ActivityIndicator size="large" color={COLORS.green} style={{ marginTop: 40 }} />
+      ) : (
+        <ScrollView
+          style={styles.body}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.green} />}
+        >
+          {filtered.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyIcon}>-</Text>
+              <Text style={styles.emptyText}>No {activeTab.toLowerCase()} exeats</Text>
             </View>
-          );
-        })}
-        <View style={{ height: 30 }} />
-      </ScrollView>
+          )}
+          {filtered.map(exeat => {
+            const style = getStatusStyle(exeat.status);
+            const isActing = acting === exeat.id;
+            return (
+              <View key={exeat.id} style={styles.card}>
+                <View style={styles.cardTop}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>#{exeat.studentId}</Text>
+                  </View>
+                  <View style={styles.cardInfo}>
+                    <Text style={styles.studentName}>Student #{exeat.studentId}</Text>
+                    <Text style={styles.studentCode}>Requested {formatDate(exeat.createdAt)}</Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: style.bg }]}>
+                    <Text style={[styles.statusText, { color: style.text }]}>{style.label}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.divider} />
+
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailIcon}>-</Text>
+                  <Text style={styles.detailLabel}>Reason:</Text>
+                  <Text style={styles.detailVal}>{exeat.reason || '—'}</Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailIcon}>-</Text>
+                  <Text style={styles.detailLabel}>Return by:</Text>
+                  <Text style={styles.detailVal}>{formatDate(exeat.expectedReturn)}</Text>
+                </View>
+                {exeat.actualReturn && (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailIcon}>-</Text>
+                    <Text style={styles.detailLabel}>Returned:</Text>
+                    <Text style={styles.detailVal}>{formatDate(exeat.actualReturn)}</Text>
+                  </View>
+                )}
+
+                {exeat.status === 'PENDING' && (
+                  <View style={styles.actionRow}>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, styles.approveBtn, isActing && { opacity: 0.5 }]}
+                      onPress={() => approve(exeat.id)}
+                      disabled={isActing}
+                    >
+                      <Text style={styles.approveBtnText}>{isActing ? '...' : '✓ Approve'}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, styles.denyBtn, isActing && { opacity: 0.5 }]}
+                      onPress={() => deny(exeat.id)}
+                      disabled={isActing}
+                    >
+                      <Text style={styles.denyBtnText}>{isActing ? '...' : '✗ Deny'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+          <View style={{ height: 30 }} />
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -215,7 +227,6 @@ const styles = StyleSheet.create({
   pendingBadge: { backgroundColor: COLORS.amber, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   pendingBadgeText: { fontSize: 11, fontWeight: '700', color: COLORS.white },
   title: { fontSize: 20, fontWeight: '700', color: COLORS.white, marginBottom: 2 },
-  subtitle: { fontSize: 12, color: '#666' },
   tabBar: { flexDirection: 'row', backgroundColor: COLORS.white, borderBottomWidth: 0.5, borderBottomColor: '#E0DDD5' },
   tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabActive: { borderBottomColor: COLORS.green },
@@ -228,7 +239,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', padding: 14, marginBottom: 12 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.greenLight, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 13, fontWeight: '700', color: COLORS.greenDark },
+  avatarText: { fontSize: 11, fontWeight: '700', color: COLORS.greenDark },
   cardInfo: { flex: 1 },
   studentName: { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary },
   studentCode: { fontSize: 11, color: COLORS.textSecondary, marginTop: 1 },

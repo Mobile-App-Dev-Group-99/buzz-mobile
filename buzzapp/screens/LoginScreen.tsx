@@ -18,7 +18,7 @@ const COLORS = {
   textSecondary: '#888888',
 };
 
-export default function LoginScreen({ onLogin }: { onLogin?: (role: UserRole, name: string) => void })  {
+export default function LoginScreen({ onLogin, onNavigateToOnboard }: { onLogin?: (role: UserRole, name: string) => void; onNavigateToOnboard?: () => void })  {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -80,7 +80,7 @@ export default function LoginScreen({ onLogin }: { onLogin?: (role: UserRole, na
         <View style={styles.logoArea}>
           <View style={styles.logoCircle}>
             <View style={styles.logoShield}>
-              <Text style={styles.logoFingerprint}>👆</Text>
+              <Text style={styles.logoFingerprint}>B</Text>
             </View>
           </View>
           <Text style={styles.logoName}>BuzzApp</Text>
@@ -100,7 +100,6 @@ export default function LoginScreen({ onLogin }: { onLogin?: (role: UserRole, na
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Email Address</Text>
             <View style={styles.inputWrap}>
-              <Text style={styles.inputIcon}>📧</Text>
               <TextInput
                 style={styles.input}
                 placeholder="your@email.com"
@@ -116,7 +115,6 @@ export default function LoginScreen({ onLogin }: { onLogin?: (role: UserRole, na
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Password</Text>
             <View style={styles.inputWrap}>
-              <Text style={styles.inputIcon}>🔒</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Enter your password"
@@ -152,8 +150,12 @@ export default function LoginScreen({ onLogin }: { onLogin?: (role: UserRole, na
           </View>
 
           <TouchableOpacity style={styles.schoolCodeBtn}>
-            <Text style={styles.schoolCodeIcon}>🏫</Text>
+            <Text style={styles.schoolCodeIcon}>#</Text>
             <Text style={styles.schoolCodeText}>Join with School Code</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.onboardWrap} onPress={onNavigateToOnboard}>
+            <Text style={styles.onboardText}>First time? Onboard a new school</Text>
           </TouchableOpacity>
         </View>
 
@@ -204,5 +206,7 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
   footerText: { fontSize: 12, color: '#666' },
   footerLink: { fontSize: 12, color: COLORS.green, fontWeight: '600' },
+  onboardWrap: { alignItems: 'center', marginTop: 12, marginBottom: 4 },
+  onboardText: { fontSize: 12, color: COLORS.green, fontWeight: '500' },
   version: { fontSize: 10, color: '#444', textAlign: 'center' },
 });

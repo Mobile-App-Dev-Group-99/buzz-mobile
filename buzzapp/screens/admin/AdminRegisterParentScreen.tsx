@@ -1,25 +1,174 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', gray: '#F7F6F2', white: '#ffffff',
+  dark: '#1a1a18',
+  red: '#A32D2D', redLight: '#FCEBEB',
+  gray: '#F7F6F2', white: '#ffffff',
   textPrimary: '#1a1a18', textSecondary: '#888888',
 };
 
+interface Student {
+  id: number;
+  firstName: string;
+  lastName: string;
+  className: string;
+}
+
 export default function AdminRegisterParentScreen() {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [students, setStudents] = useState<Student[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<number | null>(null);
+  const [loadingStudents, setLoadingStudents] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const allFilled = firstName && lastName;
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await attendanceApi.get('/api/admin/students');
+        setStudents(res.data || []);
+      } catch (e) {}
+      setLoadingStudents(false);
+    })();
+  }, []);
+
+  async function handleSubmit() {
+    if (!allFilled) return;
+    setError('');
+    setLoading(true);
+
+    try {
+      const parentRes = await attendanceApi.post('/api/admin/parent', {
+        firstName, lastName, phone: phone || undefined,
+      });
+
+      if (selectedStudent) {
+        await attendanceApi.post('/api/admin/link', {
+          studentId: selectedStudent,
+          parentId: parentRes.data.id,
+        });
+      }
+
+      setSuccess(true);
+      setTimeout(() => {
+        setSuccess(false);
+        setFirstName('');
+        setLastName('');
+        setPhone('');
+        setSelectedStudent(null);
+      }, 2000);
+    } catch (e: any) {
+      let msg = 'Failed to register parent.';
+      if (e?.response) {
+        msg = typeof e.response.data === 'string' ? e.response.data : (e.response.data?.message || JSON.stringify(e.response.data));
+      } else if (e?.message) {
+        msg = e.message;
+      }
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Add Parent</Text>
+        <Text style={styles.headerTitle}>Register Parent</Text>
       </View>
-      <View style={styles.center}>
-        <Text style={styles.icon}>👨‍👩‍👧</Text>
-        <Text style={styles.title}>Coming Soon</Text>
-        <Text style={styles.sub}>
-          Parent registration requires creating linked parents/students records. This feature will be available in a future update.
-        </Text>
-      </View>
-    </View>
+
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {success ? (
+          <View style={styles.successCard}>
+            <Text style={styles.successTitle}>Parent Registered</Text>
+            <Text style={styles.successSub}>{firstName} {lastName} has been added.</Text>
+          </View>
+        ) : (
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>PARENT INFO</Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>First Name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Ama"
+                placeholderTextColor="#ccc"
+                value={firstName}
+                onChangeText={(t) => { setFirstName(t); setError(''); }}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Last Name</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Mensah"
+                placeholderTextColor="#ccc"
+                value={lastName}
+                onChangeText={(t) => { setLastName(t); setError(''); }}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Phone (optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. 024 123 4567"
+                placeholderTextColor="#ccc"
+                keyboardType="phone-pad"
+                value={phone}
+                onChangeText={(t) => { setPhone(t); setError(''); }}
+              />
+            </View>
+
+            <Text style={styles.sectionLabel}>LINK TO STUDENT (OPTIONAL)</Text>
+            {loadingStudents ? (
+              <ActivityIndicator size="small" color={COLORS.green} style={{ marginVertical: 10 }} />
+            ) : students.length === 0 ? (
+              <Text style={styles.emptyText}>No students registered yet. Add students first.</Text>
+            ) : (
+              <View style={styles.studentList}>
+                {students.map(s => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[styles.studentChip, selectedStudent === s.id && styles.studentChipActive]}
+                    onPress={() => setSelectedStudent(selectedStudent === s.id ? null : s.id)}
+                  >
+                    <Text style={[styles.studentChipText, selectedStudent === s.id && styles.studentChipTextActive]}>
+                      {s.firstName} {s.lastName} ({s.className})
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            {error !== '' && (
+              <View style={styles.errorBox}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={[styles.submitBtn, !allFilled && styles.submitBtnDisabled]}
+              onPress={handleSubmit}
+              disabled={!allFilled || loading}
+            >
+              <Text style={styles.submitBtnText}>{loading ? 'Registering...' : 'Register Parent'}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -27,8 +176,24 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.gray },
   header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
   headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.white },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  icon: { fontSize: 48, marginBottom: 16 },
-  title: { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8, textAlign: 'center' },
-  sub: { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 },
+  scroll: { padding: 14 },
+  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 20 },
+  sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginTop: 8 },
+  inputGroup: { marginBottom: 14 },
+  inputLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
+  input: { borderWidth: 1, borderColor: '#E0DDD5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
+  studentList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  studentChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#E0DDD5', backgroundColor: COLORS.gray },
+  studentChipActive: { borderColor: COLORS.green, backgroundColor: COLORS.greenLight },
+  studentChipText: { fontSize: 12, fontWeight: '500', color: COLORS.textPrimary },
+  studentChipTextActive: { color: COLORS.greenDark, fontWeight: '600' },
+  emptyText: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 14 },
+  errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 12, marginBottom: 14 },
+  errorText: { fontSize: 12, color: COLORS.red, fontWeight: '500' },
+  submitBtn: { backgroundColor: COLORS.green, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 6 },
+  submitBtnDisabled: { backgroundColor: '#ccc' },
+  submitBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
+  successCard: { backgroundColor: COLORS.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 20 },
+  successTitle: { fontSize: 18, fontWeight: '700', color: COLORS.greenDark, marginBottom: 8 },
+  successSub: { fontSize: 13, color: COLORS.greenDark, textAlign: 'center' },
 });

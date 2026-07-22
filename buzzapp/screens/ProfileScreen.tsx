@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { attendanceApi, authApi } from '../src/services/api';
+import { attendanceApi } from '../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -11,12 +11,12 @@ const COLORS = {
 };
 
 const MENU_ITEMS = [
-  { id: '1', icon: '🔔', title: 'Notification Settings', sub: 'Manage your alert preferences' },
-  { id: '2', icon: '🔒', title: 'Change Password', sub: 'Update your account password' },
-  { id: '3', icon: '📱', title: 'SMS Fallback', sub: 'Enable SMS alerts for no internet' },
-  { id: '4', icon: '🌐', title: 'Language', sub: 'English' },
-  { id: '5', icon: '❓', title: 'Help & Support', sub: 'Contact your school admin' },
-  { id: '6', icon: '📄', title: 'Terms & Privacy Policy', sub: 'Read our policies' },
+  { id: '1', title: 'Notification Settings', sub: 'Manage your alert preferences', icon: '!' },
+  { id: '2', title: 'Change Password', sub: 'Update your account password', icon: '#' },
+  { id: '3', title: 'SMS Fallback', sub: 'Enable SMS alerts for no internet', icon: '→' },
+  { id: '4', title: 'Language', sub: 'English', icon: '≡' },
+  { id: '5', title: 'Help & Support', sub: 'Contact your school admin', icon: '?' },
+  { id: '6', title: 'Terms & Privacy Policy', sub: 'Read our policies', icon: '≡' },
 ];
 
 export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
@@ -56,7 +56,7 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
         <Text style={styles.headerTitle}>Profile</Text>
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials || '👤'}</Text>
+            <Text style={styles.avatarText}>{initials || '?'}</Text>
           </View>
           <View style={styles.avatarBadge}>
             <Text style={styles.avatarBadgeText}>✓</Text>
@@ -86,7 +86,7 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
         <Text style={styles.sectionLabel}>ACCOUNT</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📧</Text>
+            <Text style={styles.cardIcon}>✉</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Email</Text>
               <Text style={styles.cardVal}>{email || '—'}</Text>
@@ -94,10 +94,10 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>👤</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Name</Text>
-              <Text style={styles.cardVal}>{parentName}</Text>
+            <Text style={styles.cardIcon}>◎</Text>
+              <View style={styles.cardBody}>
+                <Text style={styles.cardLabel}>Name</Text>
+                <Text style={styles.cardVal}>{parentName}</Text>
             </View>
           </View>
         </View>
@@ -144,11 +144,11 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
         </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
-          <Text style={styles.logoutIcon}>🚪</Text>
+          <Text style={styles.logoutIcon}>✕</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026</Text>
+        <Text style={styles.version}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
         <View style={{ height: 30 }} />
       </ScrollView>
     </View>

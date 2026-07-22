@@ -11,9 +11,9 @@ const COLORS = {
 };
 
 function getEventStyle(status: string) {
-  if (status === 'ARRIVED') return { bg: COLORS.greenLight, color: COLORS.greenDark, icon: '🚶' };
-  if (status === 'LATE') return { bg: COLORS.amberLight, color: COLORS.amber, icon: '⏰' };
-  return { bg: COLORS.redLight, color: COLORS.red, icon: '❌' };
+  if (status === 'ARRIVED') return { bg: COLORS.greenLight, color: COLORS.greenDark, icon: '✓' };
+  if (status === 'LATE') return { bg: COLORS.amberLight, color: COLORS.amber, icon: '!' };
+  return { bg: COLORS.redLight, color: COLORS.red, icon: '✗' };
 }
 
 export default function StudentDashboardScreen() {
@@ -48,12 +48,12 @@ export default function StudentDashboardScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
-            <View style={styles.logoMark}><Text style={styles.logoIcon}>👆</Text></View>
+            <View style={styles.logoMark}><Text style={styles.logoIcon}>B</Text></View>
             <Text style={styles.logoText}>BuzzApp</Text>
           </View>
         </View>
         <Text style={styles.greeting}>
-          Good morning{student ? `, ${student.firstName}` : ''} 👋
+          Good morning{student ? `, ${student.firstName}` : ''}
         </Text>
         <Text style={styles.greetingSub}>
           {student ? `${student.className} · Student #${student.id}` : 'Loading...'}

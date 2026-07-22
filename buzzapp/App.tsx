@@ -9,6 +9,7 @@ import ResultsScreen from './screens/ResultsScreen';
 import MessagesScreen from './screens/MessagesScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import LoginScreen from './screens/LoginScreen';
+import OnboardSchoolScreen from './screens/OnboardSchoolScreen';
 import GateScanScreen from './screens/gate/GateScanScreen';
 import TeacherHomeScreen from './screens/teacher/TeacherHomeScreen';
 import TeacherProfileScreen from './screens/teacher/TeacherProfileScreen';
@@ -22,6 +23,8 @@ import AdminProfileScreen from './screens/admin/AdminProfileScreen';
 import AdminStudentsScreen from './screens/admin/AdminStudentsScreen';
 import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScreen';
 import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
+import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
+import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
 import { attendanceApi } from './src/services/api';
 
 const COLORS = {
@@ -132,16 +135,16 @@ function HomeScreen() {
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
             <View style={styles.logoMark}>
-              <Text style={styles.logoIcon}>👆</Text>
+              <Text style={styles.logoIcon}>B</Text>
             </View>
             <Text style={styles.logoText}>BuzzApp</Text>
           </View>
           <View style={styles.bellWrap}>
-            <Text style={styles.bellIcon}>🔔</Text>
+            <Text style={styles.bellIcon}>!</Text>
             <View style={styles.bellDot} />
           </View>
         </View>
-        <Text style={styles.greeting}>Good morning! 👋</Text>
+        <Text style={styles.greeting}>Good morning</Text>
         <Text style={styles.greetingSub}>Parent Dashboard</Text>
         {children.length > 0 && (
           <View style={styles.childSwitcher}>
@@ -250,6 +253,8 @@ export default function App() {
     setUser({ role, name });
   }, []);
 
+  const [authScreen, setAuthScreen] = useState<'login' | 'onboard'>('login');
+
   const handleLogout = useCallback(async () => {
     await SecureStore.deleteItemAsync('jwt_token');
     await SecureStore.deleteItemAsync('user_role');
@@ -259,10 +264,14 @@ export default function App() {
     await SecureStore.deleteItemAsync('user_username');
     await SecureStore.deleteItemAsync('parent_id');
     setUser(null);
+    setAuthScreen('login');
   }, []);
 
   if (!user) {
-    return <LoginScreen onLogin={handleLogin} />;
+    if (authScreen === 'onboard') {
+      return <OnboardSchoolScreen onLogin={handleLogin} onBack={() => setAuthScreen('login')} />;
+    }
+    return <LoginScreen onLogin={handleLogin} onNavigateToOnboard={() => setAuthScreen('onboard')} />;
   }
 
   if (user.role === 'GATE_ATTENDANT') {
@@ -276,23 +285,23 @@ export default function App() {
           <Tab.Screen
             name="Attendance"
             component={TeacherHomeScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>✓</Text> }}
           />
           <Tab.Screen
             name="Exeats"
             component={TeacherExeatScreen}
             options={{
-              tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text>,
+              tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>✎</Text>,
             }}
           />
           <Tab.Screen
             name="Student"
             component={TeacherStudentProfileScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◎</Text> }}
           />
           <Tab.Screen
             name="Profile"
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🎓</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◉</Text> }}
           >
             {() => <TeacherProfileScreen onLogout={handleLogout} />}
           </Tab.Screen>
@@ -308,16 +317,16 @@ export default function App() {
           <Tab.Screen
             name="My Attendance"
             component={StudentDashboardScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◈</Text> }}
           />
           <Tab.Screen
             name="Exeat"
             component={StudentExeatScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🚪</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>✎</Text> }}
           />
           <Tab.Screen
             name="Profile"
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◉</Text> }}
           >
             {() => <StudentProfileScreen onLogout={handleLogout} />}
           </Tab.Screen>
@@ -333,26 +342,36 @@ export default function App() {
           <Tab.Screen
             name="Dashboard"
             component={AdminDashboardScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◈</Text> }}
           />
           <Tab.Screen
             name="Students"
             component={AdminStudentsScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👥</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>≡</Text> }}
           />
           <Tab.Screen
             name="Add Student"
             component={AdminRegisterStudentScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>➕</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>+</Text> }}
           />
           <Tab.Screen
             name="Add Parent"
             component={AdminRegisterParentScreen}
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👨‍👩‍👧</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>+</Text> }}
+          />
+          <Tab.Screen
+            name="Add Teacher"
+            component={AdminRegisterTeacherScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>+</Text> }}
+          />
+          <Tab.Screen
+            name="Assign Class"
+            component={AdminAssignTeacherScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>→</Text> }}
           />
           <Tab.Screen
             name="Profile"
-            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⚙️</Text> }}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◉</Text> }}
           >
             {() => <AdminProfileScreen onLogout={handleLogout} />}
           </Tab.Screen>
@@ -364,30 +383,30 @@ export default function App() {
   return (
     <NavigationContainer>
       <Tab.Navigator screenOptions={tabOptions}>
-        <Tab.Screen
-          name="Home"
-          component={HomeScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text> }}
-        />
-        <Tab.Screen
-          name="Alerts"
-          component={NotificationsScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🔔</Text> }}
-        />
-        <Tab.Screen
-          name="Results"
-          component={ResultsScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text> }}
-        />
-        <Tab.Screen
-          name="Messages"
-          component={MessagesScreen}
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>💬</Text> }}
-        />
-        <Tab.Screen
-          name="Profile"
-          options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>👤</Text> }}
-        >
+          <Tab.Screen
+            name="Home"
+            component={HomeScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◈</Text> }}
+          />
+          <Tab.Screen
+            name="Alerts"
+            component={NotificationsScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>!</Text> }}
+          />
+          <Tab.Screen
+            name="Results"
+            component={ResultsScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>#</Text> }}
+          />
+          <Tab.Screen
+            name="Messages"
+            component={MessagesScreen}
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>✉</Text> }}
+          />
+          <Tab.Screen
+            name="Profile"
+            options={{ tabBarIcon: ({ color }) => <Text style={{ fontSize: 14, color }}>◉</Text> }}
+          >
           {() => <ProfileScreen onLogout={handleLogout} />}
         </Tab.Screen>
       </Tab.Navigator>

@@ -13,6 +13,7 @@ const COLORS = {
 export default function StudentProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [student, setStudent] = useState<any>(null);
   const [email, setEmail] = useState('');
+  const [termSummary, setTermSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,6 +23,12 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
         setEmail(storedEmail || '');
         const res = await attendanceApi.get('/api/student/me');
         setStudent(res.data);
+        if (res.data?.id) {
+          try {
+            const termRes = await attendanceApi.get(`/api/attendance/student/${res.data.id}/term`);
+            setTermSummary(termRes.data);
+          } catch (e) { }
+        }
       } catch (e) { }
       setLoading(false);
     })();
@@ -44,30 +51,29 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.headerTitle}>My Profile</Text>
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials || '👤'}</Text>
+            <Text style={styles.avatarText}>{initials || '?'}</Text>
           </View>
           <View style={styles.avatarBadge}>
-            <Text style={styles.avatarBadgeText}>👆</Text>
+            <Text style={styles.avatarBadgeText}>✓</Text>
           </View>
         </View>
         <Text style={styles.studentName}>{name}</Text>
         <Text style={styles.studentMeta}>{student?.className || '—'} · {email}</Text>
-        <Text style={styles.studentLevel}>{student?.level || '—'}</Text>
 
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statVal}>{termSummary ? `${Math.round(termSummary.attendancePercentage)}%` : '—'}</Text>
             <Text style={styles.statLabel}>Attendance</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>—</Text>
+            <Text style={styles.statVal}>{termSummary?.currentStreak ?? '—'}</Text>
             <Text style={styles.statLabel}>Day Streak</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statVal}>—</Text>
-            <Text style={styles.statLabel}>Exeats</Text>
+            <Text style={styles.statVal}>{termSummary?.totalDaysPresent ?? '—'}</Text>
+            <Text style={styles.statLabel}>Days Present</Text>
           </View>
         </View>
       </View>
@@ -76,15 +82,15 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.sectionLabel}>MY INFO</Text>
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>🪪</Text>
+            <Text style={styles.cardIcon}>#</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Student ID</Text>
-              <Text style={styles.cardVal}>{student?.studentId || '—'}</Text>
+              <Text style={styles.cardVal}>{student?.id || '—'}</Text>
             </View>
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📧</Text>
+            <Text style={styles.cardIcon}>✉</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Email</Text>
               <Text style={styles.cardVal}>{email || '—'}</Text>
@@ -92,18 +98,10 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
           </View>
           <View style={styles.cardDivider} />
           <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>🏫</Text>
+            <Text style={styles.cardIcon}>◈</Text>
             <View style={styles.cardBody}>
               <Text style={styles.cardLabel}>Class</Text>
               <Text style={styles.cardVal}>{student?.className || '—'}</Text>
-            </View>
-          </View>
-          <View style={styles.cardDivider} />
-          <View style={styles.cardRow}>
-            <Text style={styles.cardIcon}>📚</Text>
-            <View style={styles.cardBody}>
-              <Text style={styles.cardLabel}>Level</Text>
-              <Text style={styles.cardVal}>{student?.level || '—'}</Text>
             </View>
           </View>
         </View>
@@ -111,7 +109,7 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
         <Text style={styles.sectionLabel}>SETTINGS</Text>
         <View style={styles.card}>
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🔔</Text>
+            <Text style={styles.menuIcon}>!</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Notification Settings</Text>
               <Text style={styles.menuSub}>Manage your alerts</Text>
@@ -120,7 +118,7 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>🔒</Text>
+            <Text style={styles.menuIcon}>✎</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Change Password</Text>
               <Text style={styles.menuSub}>Update your password</Text>
@@ -129,7 +127,7 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
           </TouchableOpacity>
           <View style={styles.cardDivider} />
           <TouchableOpacity style={styles.menuRow}>
-            <Text style={styles.menuIcon}>❓</Text>
+            <Text style={styles.menuIcon}>?</Text>
             <View style={styles.menuBody}>
               <Text style={styles.menuTitle}>Help & Support</Text>
               <Text style={styles.menuSub}>Contact your school</Text>
@@ -139,11 +137,11 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
         </View>
 
         <TouchableOpacity style={styles.logoutBtn} onPress={onLogout}>
-          <Text style={styles.logoutIcon}>🚪</Text>
+          <Text style={styles.logoutIcon}>✕</Text>
           <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026</Text>
+        <Text style={styles.version}>BuzzApp v1.5.0 · Group 99 · CodeQuest 2026</Text>
         <View style={{ height: 30 }} />
       </ScrollView>
     </View>
@@ -160,8 +158,7 @@ const styles = StyleSheet.create({
   avatarBadge: { position: 'absolute', bottom: 0, right: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: COLORS.dark, borderWidth: 2, borderColor: COLORS.dark, alignItems: 'center', justifyContent: 'center' },
   avatarBadgeText: { fontSize: 12 },
   studentName: { fontSize: 20, fontWeight: '700', color: COLORS.white, marginBottom: 4 },
-  studentMeta: { fontSize: 13, color: '#888', marginBottom: 2 },
-  studentLevel: { fontSize: 11, color: '#666', marginBottom: 16 },
+  studentMeta: { fontSize: 13, color: '#888', marginBottom: 16 },
   statsRow: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, width: '100%' },
   statItem: { flex: 1, alignItems: 'center' },
   statVal: { fontSize: 18, fontWeight: '700', color: COLORS.white },

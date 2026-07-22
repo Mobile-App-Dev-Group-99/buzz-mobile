@@ -39,9 +39,9 @@ export default function AdminDashboardScreen() {
 
   const stats = [
     { label: 'On Campus', val: String(present), icon: '✓', bg: COLORS.greenLight, color: COLORS.greenDark },
-    { label: 'Late Arrivals', val: String(late), icon: '⏰', bg: COLORS.amberLight, color: COLORS.amber },
+    { label: 'Late Arrivals', val: String(late), icon: '-', bg: COLORS.amberLight, color: COLORS.amber },
     { label: 'Absent', val: String(absent), icon: '✗', bg: COLORS.redLight, color: COLORS.red },
-    { label: 'On Exeat', val: String(onExeat), icon: '🚪', bg: COLORS.blueLight, color: COLORS.blue },
+    { label: 'On Exeat', val: String(onExeat), icon: '-', bg: COLORS.blueLight, color: COLORS.blue },
   ];
 
   function getFeedStyle(status: string) {
@@ -56,7 +56,7 @@ export default function AdminDashboardScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.logoRow}>
-            <View style={styles.logoMark}><Text style={styles.logoIcon}>👆</Text></View>
+            <View style={styles.logoMark}><Text style={styles.logoIcon}>B</Text></View>
             <Text style={styles.logoText}>BuzzApp</Text>
           </View>
           <View style={styles.liveBadge}>

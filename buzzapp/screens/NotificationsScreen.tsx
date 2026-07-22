@@ -21,11 +21,11 @@ function getIconBg(type: string) {
 
 function getIcon(type: string) {
   const t = type?.toLowerCase() || '';
-  if (t.includes('arriv') || t.includes('present')) return '🚶';
-  if (t.includes('late')) return '⏰';
-  if (t.includes('absent')) return '❌';
-  if (t.includes('exeat')) return '🚪';
-  return '🔔';
+  if (t.includes('arriv') || t.includes('present')) return '✓';
+  if (t.includes('late')) return '!';
+  if (t.includes('absent')) return '✗';
+  if (t.includes('exeat')) return '-';
+  return '-';
 }
 
 export default function NotificationsScreen() {
@@ -80,7 +80,6 @@ export default function NotificationsScreen() {
           <ActivityIndicator size="large" color={COLORS.green} style={{ marginTop: 40 }} />
         ) : grouped.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <Text style={{ fontSize: 40, marginBottom: 10 }}>🔔</Text>
             <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>No notifications yet</Text>
           </View>
         ) : (

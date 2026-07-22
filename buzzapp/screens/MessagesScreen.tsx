@@ -60,9 +60,9 @@ const MESSAGES = [
 ];
 
 const COMPOSE_OPTIONS = [
-  { id: '1', icon: '📝', title: 'Send Excuse Note', sub: 'Explain an absence or late arrival' },
-  { id: '2', icon: '🚪', title: 'Early Departure Request', sub: 'Request early pickup for your child' },
-  { id: '3', icon: '❓', title: 'General Enquiry', sub: 'Send a message to the school' },
+  { id: '1', title: 'Send Excuse Note', sub: 'Explain an absence or late arrival' },
+  { id: '2', title: 'Early Departure Request', sub: 'Request early pickup for your child' },
+  { id: '3', title: 'General Enquiry', sub: 'Send a message to the school' },
 ];
 
 export default function MessagesScreen() {
@@ -75,7 +75,6 @@ export default function MessagesScreen() {
         </View>
       </View>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>💬</Text>
         <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 8, textAlign: 'center' }}>
           Coming Soon
         </Text>
