@@ -5,9 +5,10 @@ import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
-  red: '#A32D2D', redLight: '#FCEBEB', blue: '#185FA5', blueLight: '#E6F1FB',
-  gray: '#F7F6F2', white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
+  dark: '#1a1a18', amber: '#854F0B', amberLight: '#FAEEDA',
+  red: '#791F1F', redLight: '#FCEBEB', blue: '#0C447C', blueLight: '#E6F1FB',
+  gray: '#F7F6F2', white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 export default function AdminDashboardScreen() {
@@ -141,15 +142,15 @@ const styles = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
   sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
-  statCard: { width: '47%', backgroundColor: COLORS.white, borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: '#E0DDD5', alignItems: 'flex-start' },
-  statIconWrap: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  statCard: { width: '47%', backgroundColor: COLORS.gray, borderRadius: 10, padding: 14, alignItems: 'flex-start' },
+  statIconWrap: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   statIcon: { fontSize: 16 },
   statVal: { fontSize: 28, fontWeight: '700', color: COLORS.textPrimary, letterSpacing: -1 },
   statLabel: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
-  card: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 16, overflow: 'hidden' },
+  card: { backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 16, overflow: 'hidden' },
   feedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
-  feedRowBorder: { borderBottomWidth: 0.5, borderBottomColor: '#F7F6F2' },
-  feedAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  feedRowBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  feedAvatar: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   feedAvatarText: { fontSize: 11, fontWeight: '700' },
   feedInfo: { flex: 1 },
   feedName: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },

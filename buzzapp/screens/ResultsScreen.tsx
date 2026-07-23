@@ -5,14 +5,15 @@ const COLORS = {
   greenLight: '#E1F5EE',
   greenDark: '#0F6E56',
   dark: '#1a1a18',
-  amber: '#BA7517',
+  amber: '#854F0B',
   amberLight: '#FAEEDA',
-  red: '#A32D2D',
+  red: '#791F1F',
   redLight: '#FCEBEB',
   gray: '#F7F6F2',
   white: '#ffffff',
   textPrimary: '#1a1a18',
-  textSecondary: '#888888',
+  textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 const SUBJECTS = [
@@ -90,9 +91,9 @@ const styles = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
 
   // Subjects
-  subjectCard: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 12, overflow: 'hidden' },
+  subjectCard: { backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 12, overflow: 'hidden' },
   subjectRow: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
-  subjectRowBorder: { borderBottomWidth: 0.5, borderBottomColor: '#F7F6F2' },
+  subjectRowBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.border },
   subjectName: { fontSize: 12, fontWeight: '600', color: COLORS.textPrimary, width: 90 },
   barWrap: { flex: 1, height: 5, backgroundColor: '#F1EFE8', borderRadius: 20, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 20 },
@@ -100,20 +101,20 @@ const styles = StyleSheet.create({
   subjectGrade: { fontSize: 11, color: COLORS.textSecondary, width: 24, textAlign: 'right' },
 
   // Remark
-  remarkCard: { backgroundColor: COLORS.greenLight, borderRadius: 14, padding: 14, marginBottom: 12 },
+  remarkCard: { backgroundColor: COLORS.greenLight, borderRadius: 10, padding: 14, marginBottom: 12 },
   remarkTitle: { fontSize: 11, fontWeight: '700', color: COLORS.greenDark, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
   remarkText: { fontSize: 12, color: '#085041', lineHeight: 20, fontStyle: 'italic' },
   remarkTeacher: { fontSize: 11, color: COLORS.greenDark, marginTop: 8, fontWeight: '600' },
 
   // Alert
-  alertCard: { backgroundColor: COLORS.amberLight, borderRadius: 14, padding: 14, marginBottom: 12, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  alertCard: { backgroundColor: COLORS.amberLight, borderRadius: 10, padding: 14, marginBottom: 12, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   alertIcon: { fontSize: 20 },
   alertBody: { flex: 1 },
   alertTitle: { fontSize: 13, fontWeight: '600', color: '#633806', marginBottom: 3 },
   alertSub: { fontSize: 11, color: '#854F0B', lineHeight: 18 },
 
   // Download
-  downloadBtn: { backgroundColor: COLORS.dark, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  downloadBtn: { backgroundColor: COLORS.dark, borderRadius: 6, padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   downloadIcon: { fontSize: 18 },
   downloadText: { fontSize: 13, fontWeight: '600', color: COLORS.white },
 });

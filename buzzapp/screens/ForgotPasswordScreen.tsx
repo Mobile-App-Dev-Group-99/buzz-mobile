@@ -4,8 +4,9 @@ import { authApi } from '../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', red: '#A32D2D', redLight: '#FCEBEB',
-  gray: '#F7F6F2', white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
+  dark: '#1a1a18', amber: '#854F0B', red: '#791F1F', redLight: '#FCEBEB',
+  gray: '#F7F6F2', white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 export default function ForgotPasswordScreen({ onBack }: { onBack?: () => void }) {
@@ -127,20 +128,20 @@ const styles = StyleSheet.create({
   logoIcon: { fontSize: 28, color: COLORS.white },
   title: { fontSize: 22, fontWeight: '700', color: COLORS.white, marginBottom: 8 },
   subtitle: { fontSize: 13, color: '#888', textAlign: 'center', paddingHorizontal: 20 },
-  card: { backgroundColor: COLORS.white, borderRadius: 20, padding: 24, marginBottom: 16 },
+  card: { backgroundColor: COLORS.white, borderRadius: 10, padding: 24, marginBottom: 16, borderWidth: 1, borderColor: COLORS.border },
   errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 12, marginBottom: 16 },
   errorText: { fontSize: 12, color: COLORS.red, fontWeight: '500' },
   inputGroup: { marginBottom: 16 },
   inputLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  input: { borderWidth: 1, borderColor: '#E0DDD5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
-  resetBtn: { backgroundColor: COLORS.green, borderRadius: 14, padding: 16, alignItems: 'center', marginBottom: 16 },
+  input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
+  resetBtn: { backgroundColor: COLORS.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 16 },
   resetBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
   loginLink: { alignItems: 'center', paddingVertical: 8 },
   loginLinkText: { fontSize: 13, color: COLORS.green, fontWeight: '600' },
   successBox: { alignItems: 'center', paddingVertical: 10 },
   successTitle: { fontSize: 18, fontWeight: '700', color: COLORS.greenDark, marginBottom: 10 },
   successText: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 10 },
-  tempPasswordBox: { backgroundColor: COLORS.gray, borderRadius: 12, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#E0DDD5' },
+  tempPasswordBox: { backgroundColor: COLORS.gray, borderRadius: 10, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: COLORS.border },
   tempPassword: { fontSize: 20, fontWeight: '700', color: COLORS.dark, letterSpacing: 2, textAlign: 'center' },
   successHint: { fontSize: 12, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 18 },
   helpBox: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 16, marginBottom: 20 },

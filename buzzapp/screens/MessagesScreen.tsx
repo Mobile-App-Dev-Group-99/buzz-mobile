@@ -5,13 +5,14 @@ const COLORS = {
   greenLight: '#E1F5EE',
   greenDark: '#0F6E56',
   dark: '#1a1a18',
-  amber: '#BA7517',
+  amber: '#854F0B',
   amberLight: '#FAEEDA',
-  red: '#A32D2D',
+  red: '#791F1F',
   gray: '#F7F6F2',
   white: '#ffffff',
   textPrimary: '#1a1a18',
-  textSecondary: '#888888',
+  textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 const MESSAGES = [

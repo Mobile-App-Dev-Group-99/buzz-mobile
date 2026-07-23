@@ -3,10 +3,11 @@ import { useNavigation } from '@react-navigation/native';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
-  red: '#A32D2D', redLight: '#FCEBEB', blue: '#185FA5', blueLight: '#E6F1FB',
+  dark: '#1a1a18', amber: '#854F0B', amberLight: '#FAEEDA',
+  red: '#791F1F', redLight: '#FCEBEB', blue: '#0C447C', blueLight: '#E6F1FB',
   gray: '#F7F6F2', white: '#ffffff',
-  textPrimary: '#1a1a18', textSecondary: '#888888',
+  textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 const ACTIONS = [
@@ -65,10 +66,10 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 10, marginLeft: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   actionCard: {
-    width: '48%', backgroundColor: COLORS.white, borderRadius: 16, padding: 18,
-    borderWidth: 0.5, borderColor: '#E0DDD5',
+    width: '48%', backgroundColor: COLORS.white, borderRadius: 10, padding: 18,
+    borderWidth: 1, borderColor: COLORS.border,
   },
-  iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  iconCircle: { width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   iconText: { fontSize: 20, fontWeight: '700' },
   actionTitle: { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 4 },
   actionSub: { fontSize: 11, color: COLORS.textSecondary, lineHeight: 16 },

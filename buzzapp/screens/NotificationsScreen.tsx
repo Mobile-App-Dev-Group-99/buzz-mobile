@@ -5,9 +5,10 @@ import { safetyApi } from '../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
-  red: '#A32D2D', redLight: '#FCEBEB', blue: '#185FA5', blueLight: '#E6F1FB',
-  gray: '#F7F6F2', white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
+  dark: '#1a1a18', amber: '#854F0B', amberLight: '#FAEEDA',
+  red: '#791F1F', redLight: '#FCEBEB', blue: '#0C447C', blueLight: '#E6F1FB',
+  gray: '#F7F6F2', white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 function getIconBg(type: string) {
@@ -130,12 +131,12 @@ const styles = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
   groupLabel: { paddingVertical: 6, paddingHorizontal: 4, marginBottom: 4 },
   groupText: { fontSize: 10, fontWeight: '700', color: '#bbb', textTransform: 'uppercase', letterSpacing: 0.6 },
-  groupCard: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 14, overflow: 'hidden' },
+  groupCard: { backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 14, overflow: 'hidden' },
   notifRow: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
-  notifRowBorder: { borderBottomWidth: 0.5, borderBottomColor: '#F7F6F2' },
+  notifRowBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.border },
   unreadWrap: { width: 10, alignItems: 'center' },
   unreadDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.green },
-  iconWrap: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  iconWrap: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   iconText: { fontSize: 16 },
   notifBody: { flex: 1 },
   notifTitle: { fontSize: 12, fontWeight: '600', color: COLORS.textPrimary, lineHeight: 18 },

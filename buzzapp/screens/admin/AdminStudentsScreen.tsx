@@ -5,9 +5,10 @@ import { attendanceApi } from '../../src/services/api';
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
   dark: '#1a1a18',
-  red: '#A32D2D', redLight: '#FCEBEB',
+  red: '#791F1F', redLight: '#FCEBEB',
   gray: '#F7F6F2', white: '#ffffff',
-  textPrimary: '#1a1a18', textSecondary: '#888888',
+  textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 interface Student {
@@ -96,9 +97,9 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 60 },
   emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 6 },
   emptySub: { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center' },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', padding: 14, marginBottom: 10 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, padding: 14, marginBottom: 10 },
   cardLeft: { marginRight: 12 },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.greenLight, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: COLORS.greenLight, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 14, fontWeight: '700', color: COLORS.greenDark },
   cardBody: { flex: 1 },
   name: { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary },

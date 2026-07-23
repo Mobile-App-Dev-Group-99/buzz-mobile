@@ -5,10 +5,11 @@ import { authApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517',
-  red: '#A32D2D', redLight: '#FCEBEB',
+  dark: '#1a1a18', amber: '#854F0B',
+  red: '#791F1F', redLight: '#FCEBEB',
   gray: '#F7F6F2', white: '#ffffff',
-  textPrimary: '#1a1a18', textSecondary: '#888888',
+  textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 export default function AdminRegisterTeacherScreen() {
@@ -139,14 +140,14 @@ const styles = StyleSheet.create({
   header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
   headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.white },
   scroll: { padding: 14 },
-  card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 20 },
+  card: { backgroundColor: COLORS.white, borderRadius: 10, padding: 20, borderWidth: 1, borderColor: COLORS.border },
   sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginTop: 8 },
   inputGroup: { marginBottom: 14 },
   inputLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  input: { borderWidth: 1, borderColor: '#E0DDD5', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
+  input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
   errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 12, marginBottom: 14 },
   errorText: { fontSize: 12, color: COLORS.red, fontWeight: '500' },
-  submitBtn: { backgroundColor: COLORS.green, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 6 },
+  submitBtn: { backgroundColor: COLORS.green, borderRadius: 6, padding: 16, alignItems: 'center', marginTop: 6 },
   submitBtnDisabled: { backgroundColor: '#ccc' },
   submitBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
   successCard: { backgroundColor: COLORS.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 20 },

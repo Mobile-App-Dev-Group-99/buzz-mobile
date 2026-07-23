@@ -4,9 +4,10 @@ import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
-  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
-  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
+  dark: '#1a1a18', amber: '#854F0B', amberLight: '#FAEEDA',
+  red: '#791F1F', redLight: '#FCEBEB', gray: '#F7F6F2',
+  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 interface RosterStudent {
@@ -202,17 +203,17 @@ const styles = StyleSheet.create({
   statDivider: { width: 0.5, backgroundColor: 'rgba(255,255,255,0.1)' },
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
   studentCard: {
-    backgroundColor: COLORS.white, borderRadius: 14, padding: 14,
-    borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 10,
+    backgroundColor: COLORS.white, borderRadius: 10, padding: 14,
+    borderWidth: 1, borderColor: COLORS.border, marginBottom: 10,
     flexDirection: 'row', alignItems: 'center', gap: 12,
   },
   studentInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  studentAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  studentAvatar: { width: 38, height: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   studentAvatarText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
   studentName: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
   studentStatus: { fontSize: 11, fontWeight: '500', marginTop: 1 },
   markButtons: { flexDirection: 'row', gap: 6 },
-  markBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  markBtn: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   markBtnPresent: { backgroundColor: COLORS.greenLight },
   markBtnLate: { backgroundColor: COLORS.amberLight },
   markBtnAbsent: { backgroundColor: COLORS.redLight },

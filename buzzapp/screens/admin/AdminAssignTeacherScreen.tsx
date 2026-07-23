@@ -4,9 +4,10 @@ import { attendanceApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
-  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
-  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
+  dark: '#1a1a18', amber: '#854F0B', amberLight: '#FAEEDA',
+  red: '#791F1F', redLight: '#FCEBEB', gray: '#F7F6F2',
+  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
+  border: '#D8D5CC',
 };
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
@@ -174,12 +175,12 @@ const styles = StyleSheet.create({
   headerSub: { fontSize: 12, color: '#888' },
   body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
   sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginLeft: 4, marginTop: 8 },
-  card: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', marginBottom: 16, overflow: 'hidden' },
-  emptyCard: { backgroundColor: COLORS.white, borderRadius: 14, borderWidth: 0.5, borderColor: '#E0DDD5', padding: 20, alignItems: 'center', marginBottom: 16 },
+  card: { backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, marginBottom: 16, overflow: 'hidden' },
+  emptyCard: { backgroundColor: COLORS.white, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, padding: 20, alignItems: 'center', marginBottom: 16 },
   emptyText: { fontSize: 13, color: COLORS.textSecondary },
   teacherRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   teacherRowSelected: { backgroundColor: COLORS.greenLight },
-  teacherAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center' },
+  teacherAvatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center' },
   teacherAvatarText: { fontSize: 16, fontWeight: '700', color: COLORS.white },
   teacherBody: { flex: 1 },
   teacherName: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
@@ -187,12 +188,12 @@ const styles = StyleSheet.create({
   selectIcon: { fontSize: 16, color: '#ccc' },
   assignedBadge: { backgroundColor: COLORS.greenLight, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   assignedBadgeText: { fontSize: 11, fontWeight: '600', color: COLORS.greenDark },
-  cardDivider: { height: 0.5, backgroundColor: '#F7F6F2', marginHorizontal: 14 },
+  cardDivider: { height: 1, backgroundColor: COLORS.border, marginHorizontal: 14 },
   optionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  optionBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, backgroundColor: COLORS.white, borderWidth: 1, borderColor: '#E0DDD5' },
+  optionBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 10, backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border },
   optionBtnActive: { backgroundColor: COLORS.green, borderColor: COLORS.green },
   optionText: { fontSize: 13, fontWeight: '500', color: COLORS.textPrimary },
   optionTextActive: { color: COLORS.white },
-  assignBtn: { backgroundColor: COLORS.green, borderRadius: 14, padding: 16, alignItems: 'center', marginBottom: 16 },
+  assignBtn: { backgroundColor: COLORS.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 16 },
   assignBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
 });
