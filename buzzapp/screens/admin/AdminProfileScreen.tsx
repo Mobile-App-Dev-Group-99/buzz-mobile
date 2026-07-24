@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, TextInput } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { attendanceApi } from '../../src/services/api';
+import { attendanceApi, authApi } from '../../src/services/api';
 
 const COLORS = {
   green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
@@ -44,7 +44,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
     }
     setChangingPassword(true);
     try {
-      await attendanceApi.post('/api/admin/reset-password', {
+      await authApi.post('/api/auth/admin/reset-password', {
         email: email,
         newPassword: newPassword,
       });

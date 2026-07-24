@@ -13,7 +13,6 @@ export default function ForgotPasswordScreen({ onBack }: { onBack?: () => void }
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [tempPassword, setTempPassword] = useState('');
   const [error, setError] = useState('');
 
   const handleReset = async () => {
@@ -24,8 +23,7 @@ export default function ForgotPasswordScreen({ onBack }: { onBack?: () => void }
     setError('');
     setLoading(true);
     try {
-      const res = await authApi.post('/api/auth/forgot-password', { email });
-      setTempPassword(res.data.hint || '');
+      await authApi.post('/api/auth/forgot-password', { email });
       setSent(true);
     } catch (e: any) {
       const msg = e?.response?.data?.message || 'Failed to reset password';
@@ -59,13 +57,10 @@ export default function ForgotPasswordScreen({ onBack }: { onBack?: () => void }
             <View style={styles.successBox}>
               <Text style={styles.successTitle}>Password Reset</Text>
               <Text style={styles.successText}>
-                Your temporary password is:
+                A temporary password has been sent to your email. Please check your inbox and use the temporary password to log in.
               </Text>
-              <View style={styles.tempPasswordBox}>
-                <Text style={styles.tempPassword}>{tempPassword}</Text>
-              </View>
               <Text style={styles.successHint}>
-                Use this password to log in, then ask your school admin to set a new one.
+                After logging in, ask your school admin to set a new password for you.
               </Text>
             </View>
           ) : (

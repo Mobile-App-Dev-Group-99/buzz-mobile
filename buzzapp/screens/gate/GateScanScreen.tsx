@@ -18,7 +18,7 @@ const COLORS = {
   gray: '#F7F6F2',
 };
 
-export default function GateScanScreen() {
+export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) {
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [currentResult, setCurrentResult] = useState<any>({});
   const [pulseAnim] = useState(new Animated.Value(1));
@@ -197,6 +197,7 @@ export default function GateScanScreen() {
               await SecureStore.deleteItemAsync('user_email');
               await SecureStore.deleteItemAsync('user_username');
               await SecureStore.deleteItemAsync('parent_id');
+              onLogout?.();
             }}
           >
             <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', fontWeight: '600' }}>Logout</Text>

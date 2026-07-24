@@ -280,7 +280,7 @@ export default function App() {
   }
 
   if (user.role === 'GATE_ATTENDANT') {
-    return <GateScanScreen />;
+    return <GateScanScreen onLogout={handleLogout} />;
   }
 
   if (user.role === 'TEACHER') {
