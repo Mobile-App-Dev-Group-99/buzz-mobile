@@ -2,22 +2,9 @@ import { StyleSheet, Text, View, TouchableOpacity, TextInput, KeyboardAvoidingVi
 import { useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { authApi } from '../src/services/api';
+import { COLORS } from '../src/constants/tokens';
 
 type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
-const COLORS = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#854F0B',
-  red: '#791F1F',
-  redLight: '#FCEBEB',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#5F5E5A',
-  border: '#D8D5CC',
-};
 
 export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateToForgot }: { onLogin?: (role: UserRole, name: string) => void; onNavigateToOnboard?: () => void; onNavigateToForgot?: () => void })  {
   const [email, setEmail] = useState('');

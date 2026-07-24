@@ -28,13 +28,7 @@ import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen
 import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
 import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
 import { attendanceApi } from './src/services/api';
-
-const COLORS = {
-  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#BA7517', amberLight: '#FAEEDA',
-  red: '#A32D2D', redLight: '#FCEBEB', gray: '#F7F6F2',
-  white: '#ffffff', textPrimary: '#1a1a18', textSecondary: '#888888',
-};
+import { COLORS } from './src/constants/tokens';
 
 function getDotColor(status: string) {
   if (status === 'present') return COLORS.green;

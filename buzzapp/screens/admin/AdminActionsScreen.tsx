@@ -1,14 +1,6 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-
-const COLORS = {
-  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#854F0B', amberLight: '#FAEEDA',
-  red: '#791F1F', redLight: '#FCEBEB', blue: '#0C447C', blueLight: '#E6F1FB',
-  gray: '#F7F6F2', white: '#ffffff',
-  textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
-  border: '#D8D5CC',
-};
+import { COLORS } from '../../src/constants/tokens';
 
 const ACTIONS = [
   { id: 'student', title: 'Register Student', sub: 'Add a new student to the system', icon: '+', color: COLORS.green, bg: COLORS.greenLight },

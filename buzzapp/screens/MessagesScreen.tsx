@@ -1,19 +1,5 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
-
-const COLORS = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#854F0B',
-  amberLight: '#FAEEDA',
-  red: '#791F1F',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#5F5E5A',
-  border: '#D8D5CC',
-};
+import { COLORS } from '../src/constants/tokens';
 
 const MESSAGES = [
   {

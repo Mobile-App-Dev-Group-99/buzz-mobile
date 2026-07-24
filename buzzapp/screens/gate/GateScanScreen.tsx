@@ -2,20 +2,13 @@ import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, Animated, TextInput } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
+import { COLORS } from '../../src/constants/tokens';
 
 type ScanState = 'idle' | 'scanning' | 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed';
 
-const COLORS = {
-  green: '#1D9E75',
-  greenDark: '#0F6E56',
-  red: '#791F1F',
+const EXTRA_COLORS = {
   redDark: '#7A1F1F',
-  amber: '#854F0B',
   amberDark: '#8A5510',
-  blue: '#0C447C',
-  dark: '#1a1a18',
-  white: '#ffffff',
-  gray: '#F7F6F2',
 };
 
 export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) {
@@ -246,7 +239,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
                 <Text style={styles.photoText}>{currentResult.photoInitials}</Text>
               </View>
               <View style={[styles.photoBadge, {
-                backgroundColor: scanState === 'late' ? COLORS.amberDark
+                backgroundColor: scanState === 'late' ? EXTRA_COLORS.amberDark
                   : scanState === 'departed' ? COLORS.blue
                     : COLORS.greenDark
               }]}>

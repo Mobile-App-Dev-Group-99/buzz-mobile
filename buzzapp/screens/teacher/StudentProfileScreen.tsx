@@ -1,15 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-
-const COLORS = {
-  green: '#1D9E75', greenLight: '#E1F5EE', greenDark: '#0F6E56',
-  dark: '#1a1a18', amber: '#854F0B',
-  red: '#791F1F', redLight: '#FCEBEB',
-  gray: '#F7F6F2', white: '#ffffff',
-  textPrimary: '#1a1a18', textSecondary: '#5F5E5A',
-  border: '#D8D5CC',
-};
+import { COLORS } from '../../src/constants/tokens';
 
 interface StudentAttendance {
   scanType: string;
