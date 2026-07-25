@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, Animated, TextInput } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { attendanceApi } from '../../src/services/api';
+import { attendanceApi, biometricApi } from '../../src/services/api';
 import { COLORS } from '../../src/constants/tokens';
 import { fingerprintService, ScannerDevice } from '../../src/services/fingerprint';
 
@@ -128,23 +128,28 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
     setScanState('scanning');
 
     try {
-      const res = await attendanceApi.post('/api/attendance/scan', {
-        studentId: matchedId,
+      // Step 1: Verify the scanner slot ID against the database
+      const verifyRes = await biometricApi.verify(matchedId);
+      const student = verifyRes.data;
+
+      // Step 2: Record the attendance scan
+      const scanRes = await attendanceApi.post('/api/attendance/scan', {
+        studentId: student.studentId,
         scanType: 'ARRIVAL',
         gate: gateName,
         scannedBy: 'GATE_ATTENDANT',
       });
-      const data = res.data;
+      const data = scanRes.data;
       const status = (data.status || '').toUpperCase();
       const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setCurrentResult({
-        studentName: data.studentName || data.firstName || `Student #${data.studentId}`,
-        studentCode: data.studentCode || `BZ-${data.studentId}`,
-        className: data.className || '—',
+        studentName: student.studentName || data.studentName || `Student #${student.studentId}`,
+        studentCode: student.studentCode || data.studentCode || `BZ-${student.studentId}`,
+        className: student.className || data.className || '—',
         eventType: data.eventType || 'ARRIVAL',
         status,
         time: now,
-        photoInitials: (data.studentName || 'S').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase(),
+        photoInitials: (student.studentName || 'S').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase(),
       });
       if (status === 'LATE') setScanState('late');
       else if (status === 'EXEAT_WARNING' || status === 'NO_EXEAT') setScanState('exeat_warning');
@@ -152,11 +157,11 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
       else if (status === 'DUPLICATE') setScanState('duplicate');
       else setScanState('matched');
     } catch (e: any) {
-      const msg = e?.response?.data?.message || e?.message || '';
+      const msg = e?.response?.data?.error || e?.response?.data?.message || e?.message || '';
       const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setCurrentResult({
-        studentName: `ID: ${matchedId}`,
-        studentCode: `BZ-${matchedId}`,
+        studentName: 'Unknown Student',
+        studentCode: '—',
         className: '—',
         eventType: 'ARRIVAL',
         status: 'UNKNOWN',

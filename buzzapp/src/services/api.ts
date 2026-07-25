@@ -64,3 +64,9 @@ function makeClient(baseURL: string) {
 export const authApi = makeClient(AUTH_BASE);
 export const attendanceApi = makeClient(ATTENDANCE_BASE);
 export const safetyApi = makeClient(SAFETY_BASE);
+
+export const biometricApi = {
+  verify: (slotId: number) => attendanceApi.post('/api/biometric/verify', { slotId }),
+  register: (studentId: number, template: string, slotId?: number) =>
+    attendanceApi.post('/api/biometric/register', { studentId, template, slotId }),
+};
