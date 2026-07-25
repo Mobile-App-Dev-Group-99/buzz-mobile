@@ -32,7 +32,7 @@ export default function TeacherHomeScreen({ navigation }: any) {
 
       const rosterRes = await attendanceApi.get(`/api/attendance/class/${data.className}/roster`);
       setRoster(rosterRes.data || []);
-    } catch (e) { }
+    } catch (e) { console.warn('Failed:', e); }
     setLoading(false);
   }, []);
 

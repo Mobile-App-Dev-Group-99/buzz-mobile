@@ -21,7 +21,7 @@ export default function AdminDashboardScreen() {
         ]);
         setSummary(summaryRes.data);
           setLiveFeed(Array.isArray(liveRes.data) ? liveRes.data.slice(0, 5) : []);
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);

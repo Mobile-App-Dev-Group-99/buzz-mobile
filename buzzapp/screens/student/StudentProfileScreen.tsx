@@ -21,9 +21,9 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
           try {
             const termRes = await attendanceApi.get(`/api/attendance/student/${res.data.id}/term`);
             setTermSummary(termRes.data);
-          } catch (e) { }
+          } catch (e) { console.warn('Failed:', e); }
         }
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);

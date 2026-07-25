@@ -34,7 +34,9 @@ export default function NotificationsScreen() {
           const res = await safetyApi.get(`/api/notification/parent/${parentId}`);
           setNotifications(res.data || []);
         }
-      } catch (e) { }
+      } catch (e) {
+        console.warn('Failed to load notifications:', e);
+      }
       setLoading(false);
     })();
   }, []);

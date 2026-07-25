@@ -26,7 +26,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
           const stuRes = await attendanceApi.get(`/api/admin/students/class/${data.className}`);
           setStudentCount((stuRes.data || []).length);
         }
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);

@@ -38,7 +38,7 @@ export default function TeacherStudentProfileScreen() {
           const classStudents = allRes.data.filter((s: StudentInfo) => s.className === classRes.data.className);
           setStudents(classStudents);
         }
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);
@@ -49,7 +49,7 @@ export default function TeacherStudentProfileScreen() {
     try {
       const res = await attendanceApi.get(`/api/attendance/student/${student.id}`);
       setHistory(res.data.slice(0, 10));
-    } catch (e) { }
+    } catch (e) { console.warn('Failed:', e); }
     setLoadingHistory(false);
   }
 

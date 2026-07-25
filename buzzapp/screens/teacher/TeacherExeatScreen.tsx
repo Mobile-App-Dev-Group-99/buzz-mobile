@@ -50,7 +50,7 @@ export default function TeacherExeatScreen() {
         const studentsRes = await attendanceApi.get(`/api/admin/students/class/${classRes.data.className}`);
         setStudents(studentsRes.data || []);
       }
-    } catch (e) { }
+    } catch (e) { console.warn('Failed:', e); }
     setLoading(false);
   }, []);
 

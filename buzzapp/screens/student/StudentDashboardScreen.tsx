@@ -28,7 +28,7 @@ export default function StudentDashboardScreen() {
         ]);
         setAttendance(attRes.data);
         setTermSummary(termRes.data);
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);

@@ -19,7 +19,7 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
         const data = res.data;
         setParent(data.parent || null);
         setChildren(data.children || []);
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);

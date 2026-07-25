@@ -22,7 +22,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         setEmail(storedEmail || '');
         setUsername(storedUsername || storedEmail?.split('@')[0] || '');
         setSchoolId(storedSchoolId || '');
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);

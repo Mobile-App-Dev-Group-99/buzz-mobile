@@ -42,7 +42,7 @@ export default function StudentExeatScreen() {
 
         const exeatRes = await safetyApi.get(`/api/exeat/student/${meRes.data.id}`);
         setHistory(exeatRes.data || []);
-      } catch (e) { }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);
