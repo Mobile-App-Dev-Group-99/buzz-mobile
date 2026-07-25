@@ -109,10 +109,10 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
       },
     });
 
-    if (!ok && scannerState !== 'connected') {
+    if (!ok) {
       setScannerState('error');
     }
-  }, []);
+  }, [handleFingerprintMatch]);
 
   const disconnectScanner = useCallback(async () => {
     await fingerprintService.stopScanning();
