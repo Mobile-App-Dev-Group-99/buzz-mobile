@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ZKTeco fingerprint scanners -->
+    <usb-device vendor-id="6997" product-id="521" /> <!-- ZKTeco SLK20R -->
+    <usb-device vendor-id="6997" product-id="522" /> <!-- ZKTeco SLK20R -->
+    <usb-device vendor-id="1115" product-id="1025" /> <!-- ZKTeco MF10 -->
+    <!-- R307 / R307S fingerprint module -->
+    <usb-device vendor-id="1027" product-id="1024" /> <!-- R307 -->
+    <usb-device vendor-id="1027" product-id="1025" /> <!-- R307S -->
+    <!-- SFZ-10 / ZFM-20 -->
+    <usb-device vendor-id="9025" product-id="94" /> <!-- SFZ-10 -->
+    <usb-device vendor-id="9025" product-id="95" /> <!-- ZFM-20 -->
+    <!-- Generic USB-Serial adapters (CH340, CP2102, FTDI) -->
+    <usb-device vendor-id="6790" product-id="29987" /> <!-- CH340 -->
+    <usb-device vendor-id="1659" product-id="8963" /> <!-- CP2102 -->
+    <usb-device vendor-id="1027" product-id="24577" /> <!-- FTDI FT232R -->
+    <usb-device vendor-id="1027" product-id="24592" /> <!-- FTDI FT232H -->
+</resources>

@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, Animated, TextInput } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
 import { COLORS } from '../../src/constants/tokens';
+import { fingerprintService, ScannerDevice } from '../../src/services/fingerprint';
 
 type ScanState = 'idle' | 'scanning' | 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed';
+type ScannerConnState = 'disconnected' | 'connecting' | 'connected' | 'error';
 
 const EXTRA_COLORS = {
   redDark: '#7A1F1F',
@@ -21,6 +23,12 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
   const [currentTime, setCurrentTime] = useState('');
   const [schoolName, setSchoolName] = useState('School');
   const [gateName, setGateName] = useState('Gate 1');
+
+  const [scannerState, setScannerState] = useState<ScannerConnState>('disconnected');
+  const [scannerDevice, setScannerDevice] = useState<ScannerDevice | null>(null);
+  const [scannerError, setScannerError] = useState<string | null>(null);
+
+  const scanCooldown = useRef(false);
 
   useEffect(() => {
     if (scanState === 'idle') {
@@ -55,22 +63,134 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
     }
   }, [scanState]);
 
-  function simulateScan(type: 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed') {
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    }, 1000);
+    setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const name = await SecureStore.getItemAsync('school_name');
+      if (name) setSchoolName(name);
+      const gate = await SecureStore.getItemAsync('gate_name');
+      if (gate) setGateName(gate);
+    })();
+  }, []);
+
+  const connectScanner = useCallback(async () => {
+    if (!fingerprintService.isAvailable) {
+      setScannerError('USB fingerprint scanning not available on this device');
+      setScannerState('error');
+      return;
+    }
+
+    setScannerState('connecting');
+    setScannerError(null);
+
+    const ok = await fingerprintService.startScanning({
+      onDeviceConnected: (d) => {
+        setScannerDevice(d);
+        setScannerState('connected');
+        setScannerError(null);
+      },
+      onDeviceDisconnected: () => {
+        setScannerDevice(null);
+        setScannerState('disconnected');
+      },
+      onFingerprintCaptured: (id) => {
+        handleFingerprintMatch(id);
+      },
+      onError: (msg) => {
+        setScannerError(msg);
+        setScannerState('error');
+      },
+    });
+
+    if (!ok && scannerState !== 'connected') {
+      setScannerState('error');
+    }
+  }, []);
+
+  const disconnectScanner = useCallback(async () => {
+    await fingerprintService.stopScanning();
+    setScannerDevice(null);
+    setScannerState('disconnected');
+    setScannerError(null);
+  }, []);
+
+  const handleFingerprintMatch = useCallback(async (matchedId: number) => {
+    if (scanCooldown.current) return;
+    scanCooldown.current = true;
+
     setScanState('scanning');
-    setTimeout(() => {
+
+    try {
+      const res = await attendanceApi.post('/api/attendance/scan', {
+        studentId: matchedId,
+        scanType: 'ARRIVAL',
+        gate: gateName,
+        scannedBy: 'GATE_ATTENDANT',
+      });
+      const data = res.data;
+      const status = (data.status || '').toUpperCase();
       const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setCurrentResult({
-        studentName: type === 'matched' ? 'Kofi Mensah' : type === 'late' ? 'Ama Boateng' : type === 'departed' ? 'Fiifi Owusu' : type === 'exeat_warning' ? 'Akua Asante' : 'Unknown',
-        studentCode: 'BZ-2041',
-        className: 'SHS 2B',
-        eventType: type === 'departed' ? 'DEPARTURE' : 'ARRIVAL',
-        status: type.toUpperCase(),
+        studentName: data.studentName || data.firstName || `Student #${data.studentId}`,
+        studentCode: data.studentCode || `BZ-${data.studentId}`,
+        className: data.className || '—',
+        eventType: data.eventType || 'ARRIVAL',
+        status,
         time: now,
-        photoInitials: (type === 'matched' ? 'KM' : type === 'late' ? 'AB' : type === 'departed' ? 'FO' : type === 'exeat_warning' ? 'AA' : '??'),
+        photoInitials: (data.studentName || 'S').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase(),
       });
-      setScanState(type);
-    }, 1500);
-  }
+      if (status === 'LATE') setScanState('late');
+      else if (status === 'EXEAT_WARNING' || status === 'NO_EXEAT') setScanState('exeat_warning');
+      else if (status === 'DEPARTED') setScanState('departed');
+      else if (status === 'DUPLICATE') setScanState('duplicate');
+      else setScanState('matched');
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e?.message || '';
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setCurrentResult({
+        studentName: `ID: ${matchedId}`,
+        studentCode: `BZ-${matchedId}`,
+        className: '—',
+        eventType: 'ARRIVAL',
+        status: 'UNKNOWN',
+        time: now,
+        photoInitials: '??',
+      });
+      if (msg.includes('already') || msg.includes('duplicate')) setScanState('duplicate');
+      else setScanState('unknown');
+    }
+
+    setTimeout(() => { scanCooldown.current = false; }, 2000);
+  }, [gateName]);
+
+  const triggerIdentify = useCallback(async () => {
+    if (scanCooldown.current) return;
+    setScanState('scanning');
+
+    const id = await fingerprintService.identify();
+    if (id !== null && id >= 0) {
+      await handleFingerprintMatch(id);
+    } else {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setCurrentResult({
+        studentName: 'Unknown Fingerprint',
+        studentCode: '—',
+        className: '—',
+        eventType: 'ARRIVAL',
+        status: 'UNKNOWN',
+        time: now,
+        photoInitials: '??',
+      });
+      setScanState('unknown');
+    }
+  }, [handleFingerprintMatch]);
 
   async function handleManualScan() {
     if (!manualId.trim()) return;
@@ -110,22 +230,22 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
     setManualId('');
   }
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    }, 1000);
-    setCurrentTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    (async () => {
-      const name = await SecureStore.getItemAsync('school_name');
-      if (name) setSchoolName(name);
-      const gate = await SecureStore.getItemAsync('gate_name');
-      if (gate) setGateName(gate);
-    })();
-  }, []);
+  function simulateScan(type: 'matched' | 'unknown' | 'duplicate' | 'late' | 'exeat_warning' | 'departed') {
+    setScanState('scanning');
+    setTimeout(() => {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setCurrentResult({
+        studentName: type === 'matched' ? 'Kofi Mensah' : type === 'late' ? 'Ama Boateng' : type === 'departed' ? 'Fiifi Owusu' : type === 'exeat_warning' ? 'Akua Asante' : 'Unknown',
+        studentCode: 'BZ-2041',
+        className: 'SHS 2B',
+        eventType: type === 'departed' ? 'DEPARTURE' : 'ARRIVAL',
+        status: type.toUpperCase(),
+        time: now,
+        photoInitials: (type === 'matched' ? 'KM' : type === 'late' ? 'AB' : type === 'departed' ? 'FO' : type === 'exeat_warning' ? 'AA' : '??'),
+      });
+      setScanState(type);
+    }, 1500);
+  }
 
   function getBgColor() {
     switch (scanState) {
@@ -149,20 +269,29 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
       case 'exeat_warning': return '#FF3B3B';
       case 'departed': return '#4A90D9';
       case 'scanning': return '#888';
-      default: return '#444';
+      default: return scannerState === 'connected' ? '#00FF88' : '#444';
     }
   }
 
   function getStatusMessage() {
     switch (scanState) {
-      case 'matched': return 'ARRIVED ✓';
-      case 'late': return 'LATE ARRIVAL !';
+      case 'matched': return 'ARRIVED';
+      case 'late': return 'LATE ARRIVAL';
       case 'unknown': return 'UNKNOWN FINGERPRINT';
       case 'duplicate': return 'ALREADY SCANNED';
-      case 'exeat_warning': return 'NO APPROVED EXEAT ⚠️';
+      case 'exeat_warning': return 'NO APPROVED EXEAT';
       case 'departed': return 'DEPARTED';
       case 'scanning': return 'SCANNING...';
-      default: return 'PLACE THUMB ON SCANNER';
+      default: return scannerState === 'connected' ? 'PLACE THUMB ON SCANNER' : 'CONNECT SCANNER TO BEGIN';
+    }
+  }
+
+  function getScannerStatusColor() {
+    switch (scannerState) {
+      case 'connected': return COLORS.green;
+      case 'connecting': return COLORS.amber;
+      case 'error': return COLORS.red;
+      default: return 'rgba(255,255,255,0.3)';
     }
   }
 
@@ -181,11 +310,21 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
           </View>
         </View>
         <View style={styles.headerRight}>
+          <View style={styles.scannerStatus}>
+            <View style={[styles.scannerDot, { backgroundColor: getScannerStatusColor() }]} />
+            <Text style={styles.scannerStatusText}>
+              {scannerState === 'connected' ? (scannerDevice?.deviceName || 'USB Scanner')
+                : scannerState === 'connecting' ? 'Connecting...'
+                  : scannerState === 'error' ? 'Error'
+                    : 'No Scanner'}
+            </Text>
+          </View>
           <View style={[styles.led, { backgroundColor: getLedColor(), shadowColor: getLedColor() }]} />
           <Text style={styles.timeText}>{currentTime}</Text>
           <TouchableOpacity
             style={{ backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}
             onPress={async () => {
+              await fingerprintService.destroy();
               await SecureStore.deleteItemAsync('jwt_token');
               await SecureStore.deleteItemAsync('user_role');
               await SecureStore.deleteItemAsync('user_id');
@@ -204,8 +343,45 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
       {/* Main content */}
       <View style={styles.body}>
 
-        {/* IDLE STATE */}
-        {scanState === 'idle' && (
+        {/* IDLE STATE — No Scanner */}
+        {scanState === 'idle' && scannerState !== 'connected' && (
+          <View style={styles.idleContainer}>
+            <View style={styles.connectWrap}>
+              <View style={styles.connectIconOuter}>
+                <View style={styles.connectIconInner}>
+                  <Text style={styles.connectIconText}>USB</Text>
+                </View>
+              </View>
+            </View>
+            <Text style={styles.idleTitle}>Connect Fingerprint Scanner</Text>
+            <Text style={styles.idleSub}>Plug in a USB fingerprint scanner and tap connect below</Text>
+
+            {scannerState === 'error' && scannerError && (
+              <View style={styles.errorBanner}>
+                <Text style={styles.errorText}>{scannerError}</Text>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={[styles.connectBtn, scannerState === 'connecting' && styles.connectBtnDisabled]}
+              onPress={connectScanner}
+              disabled={scannerState === 'connecting'}
+            >
+              <Text style={styles.connectBtnText}>
+                {scannerState === 'connecting' ? 'Connecting...' : 'Connect Scanner'}
+              </Text>
+            </TouchableOpacity>
+
+            {scannerState === 'error' && (
+              <TouchableOpacity style={styles.retryBtn} onPress={connectScanner}>
+                <Text style={styles.retryBtnText}>Retry</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        {/* IDLE STATE — Scanner Connected */}
+        {scanState === 'idle' && scannerState === 'connected' && (
           <View style={styles.idleContainer}>
             <Animated.View style={[styles.fingerWrap, { transform: [{ scale: pulseAnim }] }]}>
               <View style={styles.fingerOuter}>
@@ -216,6 +392,12 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
             </Animated.View>
             <Text style={styles.idleTitle}>Ready to Scan</Text>
             <Text style={styles.idleSub}>Place thumb on the fingerprint scanner</Text>
+            <TouchableOpacity style={styles.triggerBtn} onPress={triggerIdentify}>
+              <Text style={styles.triggerBtnText}>Tap to Scan Manually</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.disconnectBtn} onPress={disconnectScanner}>
+              <Text style={styles.disconnectBtnText}>Disconnect Scanner</Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -247,7 +429,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
                     : COLORS.greenDark
               }]}>
                 <Text style={styles.photoBadgeText}>
-                  {scanState === 'late' ? '!' : scanState === 'departed' ? '-' : '✓'}
+                  {scanState === 'late' ? '!' : scanState === 'departed' ? '-' : '\u2713'}
                 </Text>
               </View>
             </View>
@@ -279,7 +461,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
             <Text style={styles.studentName}>Unknown Fingerprint</Text>
             <Text style={styles.studentClass}>No match found in database</Text>
             <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
-              <Text style={styles.statusBannerText}>⚠️ GATE ATTENDANT — PLEASE CHECK</Text>
+              <Text style={styles.statusBannerText}>GATE ATTENDANT — PLEASE CHECK</Text>
             </View>
             <Text style={styles.alertNote}>Admin has been notified · Do not allow entry</Text>
           </Animated.View>
@@ -296,7 +478,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
             <Text style={styles.studentName}>{currentResult.studentName}</Text>
             <Text style={styles.studentClass}>{currentResult.className}</Text>
             <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.2)' }]}>
-              <Text style={styles.statusBannerText}>⟳ ALREADY SCANNED TODAY</Text>
+              <Text style={styles.statusBannerText}>ALREADY SCANNED TODAY</Text>
             </View>
             <Text style={styles.alertNote}>Scanned within the last 15 minutes · Ignored</Text>
           </Animated.View>
@@ -313,7 +495,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
             <Text style={styles.studentName}>{currentResult.studentName}</Text>
             <Text style={styles.studentClass}>{currentResult.className}</Text>
             <View style={[styles.statusBanner, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
-              <Text style={styles.statusBannerText}>⚠️ NO APPROVED EXEAT ON RECORD</Text>
+              <Text style={styles.statusBannerText}>NO APPROVED EXEAT ON RECORD</Text>
             </View>
             <Text style={styles.alertNote}>Do not allow exit · Contact house master</Text>
           </Animated.View>
@@ -321,14 +503,14 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
 
       </View>
 
-      {/* Demo buttons (dev only) + manual scan */}
+      {/* Demo buttons + manual scan */}
       <View style={styles.demoBar}>
         {__DEV__ && (
           <>
             <Text style={styles.demoLabel}>DEMO — Simulate scan:</Text>
             <View style={styles.demoButtons}>
               <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.green }]} onPress={() => simulateScan('matched')}>
-                <Text style={styles.demoBtnText}>✓ Match</Text>
+                <Text style={styles.demoBtnText}>Match</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('late')}>
                 <Text style={styles.demoBtnText}>Late</Text>
@@ -382,6 +564,9 @@ const styles = StyleSheet.create({
   logoText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.9)' },
   schoolName: { fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 1 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  scannerStatus: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, gap: 6 },
+  scannerDot: { width: 8, height: 8, borderRadius: 4 },
+  scannerStatusText: { fontSize: 10, color: 'rgba(255,255,255,0.7)', fontWeight: '600' },
   led: { width: 14, height: 14, borderRadius: 7, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.8, shadowRadius: 8, elevation: 5 },
   timeText: { fontSize: 13, color: 'rgba(255,255,255,0.6)', fontVariant: ['tabular-nums'] },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
@@ -392,6 +577,21 @@ const styles = StyleSheet.create({
   fingerEmoji: { fontSize: 48 },
   idleTitle: { fontSize: 22, fontWeight: '700', color: COLORS.white },
   idleSub: { fontSize: 14, color: 'rgba(255,255,255,0.5)', textAlign: 'center' },
+  connectWrap: { marginBottom: 8 },
+  connectIconOuter: { width: 140, height: 140, borderRadius: 20, borderWidth: 3, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  connectIconInner: { width: 100, height: 100, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
+  connectIconText: { fontSize: 36, fontWeight: '800', color: 'rgba(255,255,255,0.6)' },
+  connectBtn: { backgroundColor: COLORS.green, paddingHorizontal: 32, paddingVertical: 12, borderRadius: 8 },
+  connectBtnDisabled: { opacity: 0.5 },
+  connectBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
+  retryBtn: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.15)' },
+  retryBtnText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
+  errorBanner: { backgroundColor: 'rgba(255,0,0,0.2)', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10, width: '100%' },
+  errorText: { fontSize: 12, color: '#FF8888', textAlign: 'center' },
+  triggerBtn: { backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 },
+  triggerBtnText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
+  disconnectBtn: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 6 },
+  disconnectBtnText: { fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecorationLine: 'underline' },
   resultContainer: { alignItems: 'center', gap: 12, width: '100%' },
   photoWrap: { position: 'relative', marginBottom: 4 },
   photo: { width: 100, height: 100, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'rgba(255,255,255,0.4)' },

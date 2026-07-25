@@ -14,13 +14,18 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#E6F4FE"
       },
-      "package": "com.buzzapp.app"
+      "package": "com.buzzapp.app",
+      "permissions": [
+        "android.permission.USB_PERMISSION",
+        "android.hardware.usb.host"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withFingerprint"
     ],
     "extra": {
       "eas": {
