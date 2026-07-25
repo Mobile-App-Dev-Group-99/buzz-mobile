@@ -70,3 +70,14 @@ export const biometricApi = {
   register: (studentId: number, template: string, slotId?: number) =>
     attendanceApi.post('/api/biometric/register', { studentId, template, slotId }),
 };
+
+export const adminApi = {
+  getStudents: (page = 0, size = 50) => attendanceApi.get(`/api/admin/students?page=${page}&size=${size}`),
+  createStudent: (data: any) => attendanceApi.post('/api/admin/student', data),
+  updateStudent: (id: number, data: any) => attendanceApi.put(`/api/admin/student/${id}`, data),
+  deleteStudent: (id: number) => attendanceApi.delete(`/api/admin/student/${id}`),
+  getTeachers: (page = 0, size = 50) => attendanceApi.get(`/api/admin/teachers?page=${page}&size=${size}`),
+  getParents: (page = 0, size = 50) => attendanceApi.get(`/api/admin/parent?page=${page}&size=${size}`),
+  updateParent: (id: number, data: any) => attendanceApi.put(`/api/admin/parent/${id}`, data),
+  deleteParent: (id: number) => attendanceApi.delete(`/api/admin/parent/${id}`),
+};

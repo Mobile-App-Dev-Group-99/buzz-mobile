@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
 import { COLORS } from '../../src/constants/tokens';
 
@@ -12,10 +12,11 @@ interface RosterStudent {
   todayLate: boolean;
 }
 
-export default function TeacherHomeScreen({ navigation }: any) {
+export default function TeacherHomeScreen() {
   const [className, setClassName] = useState('');
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [marking, setMarking] = useState<number | null>(null);
 
   const loadRoster = useCallback(async () => {
@@ -37,6 +38,12 @@ export default function TeacherHomeScreen({ navigation }: any) {
   }, []);
 
   useEffect(() => { loadRoster(); }, [loadRoster]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadRoster();
+    setRefreshing(false);
+  }, [loadRoster]);
 
   const markStudent = async (studentId: number, status: string) => {
     setMarking(studentId);
@@ -127,59 +134,63 @@ export default function TeacherHomeScreen({ navigation }: any) {
         </View>
       </View>
 
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-        {roster.length === 0 ? (
+      <FlatList
+        data={roster}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item: student }) => {
+          const statusColor = getStatusColor(student.todayStatus);
+          const isMarkingItem = marking === student.id;
+          return (
+            <View style={styles.studentCard}>
+              <View style={styles.studentInfo}>
+                <View style={[styles.studentAvatar, { backgroundColor: statusColor }]}>
+                  <Text style={styles.studentAvatarText}>
+                    {(student.firstName?.[0] || '').toUpperCase()}
+                  </Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.studentName}>{student.firstName} {student.lastName}</Text>
+                  <Text style={[styles.studentStatus, { color: statusColor }]}>
+                    {getStatusLabel(student.todayStatus)}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.markButtons}>
+                <TouchableOpacity
+                  style={[styles.markBtn, styles.markBtnPresent, isMarkingItem && { opacity: 0.5 }]}
+                  onPress={() => markStudent(student.id, 'PRESENT')}
+                  disabled={isMarkingItem}
+                >
+                  <Text style={styles.markBtnText}>✓</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.markBtn, styles.markBtnLate, isMarkingItem && { opacity: 0.5 }]}
+                  onPress={() => markStudent(student.id, 'LATE')}
+                  disabled={isMarkingItem}
+                >
+                  <Text style={styles.markBtnText}>L</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.markBtn, styles.markBtnAbsent, isMarkingItem && { opacity: 0.5 }]}
+                  onPress={() => markStudent(student.id, 'ABSENT')}
+                  disabled={isMarkingItem}
+                >
+                  <Text style={styles.markBtnText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          );
+        }}
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.green} />}
+        ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
             <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>No students in this class yet</Text>
           </View>
-        ) : (
-          roster.map((student) => {
-            const statusColor = getStatusColor(student.todayStatus);
-            const isMarking = marking === student.id;
-            return (
-              <View key={student.id} style={styles.studentCard}>
-                <View style={styles.studentInfo}>
-                  <View style={[styles.studentAvatar, { backgroundColor: statusColor }]}>
-                    <Text style={styles.studentAvatarText}>
-                      {(student.firstName?.[0] || '').toUpperCase()}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.studentName}>{student.firstName} {student.lastName}</Text>
-                    <Text style={[styles.studentStatus, { color: statusColor }]}>
-                      {getStatusLabel(student.todayStatus)}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.markButtons}>
-                  <TouchableOpacity
-                    style={[styles.markBtn, styles.markBtnPresent, isMarking && { opacity: 0.5 }]}
-                    onPress={() => markStudent(student.id, 'PRESENT')}
-                    disabled={isMarking}
-                  >
-                    <Text style={styles.markBtnText}>✓</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.markBtn, styles.markBtnLate, isMarking && { opacity: 0.5 }]}
-                    onPress={() => markStudent(student.id, 'LATE')}
-                    disabled={isMarking}
-                  >
-                    <Text style={styles.markBtnText}>L</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.markBtn, styles.markBtnAbsent, isMarking && { opacity: 0.5 }]}
-                    onPress={() => markStudent(student.id, 'ABSENT')}
-                    disabled={isMarking}
-                  >
-                    <Text style={styles.markBtnText}>✕</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            );
-          })
-        )}
-        <View style={{ height: 30 }} />
-      </ScrollView>
+        }
+        ListFooterComponent={<View style={{ height: 30 }} />}
+      />
     </View>
   );
 }
