@@ -27,7 +27,7 @@ import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScre
 import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
 import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
 import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
-import { attendanceApi } from './src/services/api';
+import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
 import { COLORS } from './src/constants/tokens';
 
 function getDotColor(status: string) {
@@ -76,7 +76,9 @@ function HomeScreen() {
         }
         setChildren(kids);
         if (kids.length > 0) setSelectedChild(kids[0].id);
-      } catch (e) { }
+      } catch (e) {
+        console.warn('Failed to load children:', e);
+      }
       setLoading(false);
     })();
   }, []);
@@ -87,7 +89,9 @@ function HomeScreen() {
       try {
         const res = await attendanceApi.get(`/api/attendance/student/${selectedChild}`);
         setChildAttendance(res.data);
-      } catch (e) { }
+      } catch (e) {
+        console.warn('Failed to load attendance:', e);
+      }
     })();
   }, [selectedChild]);
 
@@ -262,6 +266,11 @@ export default function App() {
     setUser(null);
     setAuthScreen('login');
   }, []);
+
+  useEffect(() => {
+    registerLogoutHandler(handleLogout);
+    return () => unregisterLogoutHandler();
+  }, [handleLogout]);
 
   if (!user) {
     if (authScreen === 'onboard') {

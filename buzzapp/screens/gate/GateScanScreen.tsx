@@ -20,6 +20,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
   const [scanningManual, setScanningManual] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
   const [schoolName, setSchoolName] = useState('School');
+  const [gateName, setGateName] = useState('Gate 1');
 
   useEffect(() => {
     if (scanState === 'idle') {
@@ -79,7 +80,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
       const res = await attendanceApi.post('/api/attendance/scan', {
         studentId: parseInt(manualId.trim()),
         scanType: 'ARRIVAL',
-        gate: 'Gate 1',
+        gate: gateName,
         scannedBy: 'GATE_ATTENDANT',
       });
       const data = res.data;
@@ -121,6 +122,8 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
     (async () => {
       const name = await SecureStore.getItemAsync('school_name');
       if (name) setSchoolName(name);
+      const gate = await SecureStore.getItemAsync('gate_name');
+      if (gate) setGateName(gate);
     })();
   }, []);
 
@@ -174,7 +177,7 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
           </View>
           <View>
             <Text style={styles.logoText}>BuzzApp Gate Terminal</Text>
-            <Text style={styles.schoolName}>{schoolName} · Gate 1</Text>
+            <Text style={styles.schoolName}>{schoolName} · {gateName}</Text>
           </View>
         </View>
         <View style={styles.headerRight}>
@@ -318,29 +321,33 @@ export default function GateScanScreen({ onLogout }: { onLogout?: () => void }) 
 
       </View>
 
-      {/* Demo buttons + manual scan */}
+      {/* Demo buttons (dev only) + manual scan */}
       <View style={styles.demoBar}>
-        <Text style={styles.demoLabel}>DEMO — Simulate scan:</Text>
-        <View style={styles.demoButtons}>
-          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.green }]} onPress={() => simulateScan('matched')}>
-            <Text style={styles.demoBtnText}>✓ Match</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('late')}>
-            <Text style={styles.demoBtnText}>Late</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.blue }]} onPress={() => simulateScan('departed')}>
-            <Text style={styles.demoBtnText}>Depart</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('unknown')}>
-            <Text style={styles.demoBtnText}>Unknown</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('duplicate')}>
-            <Text style={styles.demoBtnText}>Duplicate</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('exeat_warning')}>
-            <Text style={styles.demoBtnText}>No Exeat</Text>
-          </TouchableOpacity>
-        </View>
+        {__DEV__ && (
+          <>
+            <Text style={styles.demoLabel}>DEMO — Simulate scan:</Text>
+            <View style={styles.demoButtons}>
+              <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.green }]} onPress={() => simulateScan('matched')}>
+                <Text style={styles.demoBtnText}>✓ Match</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('late')}>
+                <Text style={styles.demoBtnText}>Late</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.blue }]} onPress={() => simulateScan('departed')}>
+                <Text style={styles.demoBtnText}>Depart</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('unknown')}>
+                <Text style={styles.demoBtnText}>Unknown</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.amber }]} onPress={() => simulateScan('duplicate')}>
+                <Text style={styles.demoBtnText}>Duplicate</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.demoBtn, { backgroundColor: COLORS.red }]} onPress={() => simulateScan('exeat_warning')}>
+                <Text style={styles.demoBtnText}>No Exeat</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
         <Text style={[styles.demoLabel, { marginTop: 10 }]}>MANUAL — Enter student ID:</Text>
         <View style={styles.manualRow}>
           <TextInput

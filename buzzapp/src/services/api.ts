@@ -2,8 +2,6 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const LOCAL_IP = '100.112.31.152';
-
 const AUTH_BASE = Platform.select({
   android: 'https://auth-service-bpwr.onrender.com',
   ios: 'https://auth-service-bpwr.onrender.com',
@@ -21,6 +19,16 @@ const SAFETY_BASE = Platform.select({
   ios: 'https://safety-service-djmq.onrender.com',
   default: 'http://localhost:8083',
 });
+
+let _globalLogoutCallback: (() => void) | null = null;
+
+export function registerLogoutHandler(handler: () => void) {
+  _globalLogoutCallback = handler;
+}
+
+export function unregisterLogoutHandler() {
+  _globalLogoutCallback = null;
+}
 
 function makeClient(baseURL: string) {
   const client = axios.create({ baseURL, timeout: 60000 });
@@ -44,6 +52,7 @@ function makeClient(baseURL: string) {
           await SecureStore.deleteItemAsync('user_username');
           await SecureStore.deleteItemAsync('parent_id');
         } catch (_) {}
+        _globalLogoutCallback?.();
       }
       return Promise.reject(error);
     }
