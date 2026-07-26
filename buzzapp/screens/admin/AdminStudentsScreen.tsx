@@ -20,7 +20,8 @@ export default function AdminStudentsScreen() {
   const fetchStudents = useCallback(async () => {
     try {
       const res = await attendanceApi.get('/api/admin/students');
-      setStudents(res.data || []);
+      const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+      setStudents(list);
     } catch (e) {
       console.warn('Failed to load students:', e);
     }

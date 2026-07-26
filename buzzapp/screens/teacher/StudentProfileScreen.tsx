@@ -35,7 +35,8 @@ export default function TeacherStudentProfileScreen() {
           setMyClass(classRes.data.className);
           const studentsRes = await attendanceApi.get(`/api/attendance/class/${encodeURIComponent(classRes.data.className)}/today`);
           const allRes = await attendanceApi.get('/api/admin/students');
-          const classStudents = allRes.data.filter((s: StudentInfo) => s.className === classRes.data.className);
+          const allList = Array.isArray(allRes.data) ? allRes.data : (allRes.data?.content || []);
+          const classStudents = allList.filter((s: StudentInfo) => s.className === classRes.data.className);
           setStudents(classStudents);
         }
       } catch (e) { console.warn('Failed:', e); }

@@ -29,7 +29,8 @@ export default function AdminRegisterParentScreen() {
     (async () => {
       try {
         const res = await attendanceApi.get('/api/admin/students');
-        setStudents(res.data || []);
+        const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+        setStudents(list);
       } catch (e) {}
       setLoadingStudents(false);
     })();
