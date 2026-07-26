@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { useTheme } from '../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 const COMPOSE_OPTIONS = [
-  { id: '1', title: 'Send Excuse Note', sub: 'Explain an absence or late arrival' },
-  { id: '2', title: 'Early Departure Request', sub: 'Request early pickup for your child' },
-  { id: '3', title: 'General Enquiry', sub: 'Send a message to the school' },
+  { id: '1', title: 'Send Excuse Note', sub: 'Explain an absence or late arrival', icon: 'document-text-outline' as const, color: ACCENT.green },
+  { id: '2', title: 'Early Departure Request', sub: 'Request early pickup for your child', icon: 'arrow-forward-circle-outline' as const, color: ACCENT.orange },
+  { id: '3', title: 'General Enquiry', sub: 'Send a message to the school', icon: 'mail-outline' as const, color: ACCENT.blue },
 ];
 
 export default function MessagesScreen() {
@@ -46,108 +47,84 @@ export default function MessagesScreen() {
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
-  const s = styles(colors);
-
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <View style={s.headerTop}>
-          <Text style={s.headerTitle}>Messages</Text>
-          <Text style={s.headerSub}>Parent</Text>
-        </View>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+      <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+        <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Messages</Text>
+        <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Parent</Text>
       </View>
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
-        <Text style={s.sectionLabel}>COMPOSE</Text>
-        <View style={s.composeCard}>
-          {COMPOSE_OPTIONS.map((opt, i) => (
-            <TouchableOpacity
-              key={opt.id}
-              style={[s.composeRow, i < COMPOSE_OPTIONS.length - 1 && s.composeRowBorder]}
-            >
-              <Text style={s.composeIcon}>{i === 0 ? '✎' : i === 1 ? '→' : '✉'}</Text>
-              <View style={s.composeBody}>
-                <Text style={s.composeTitle}>{opt.title}</Text>
-                <Text style={s.composeSub}>{opt.sub}</Text>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+        <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>COMPOSE</Text>
+        <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+          {COMPOSE_OPTIONS.map((opt, i) => {
+            const isLast = i >= COMPOSE_OPTIONS.length - 1;
+            return (
+              <View key={opt.id}>
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}
+                >
+                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: opt.color.tint, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={opt.icon} size={18} color={opt.color.color} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{opt.title}</Text>
+                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{opt.sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+                {!isLast && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />}
               </View>
-              <Text style={s.composeArrow}>›</Text>
-            </TouchableOpacity>
-          ))}
+            );
+          })}
         </View>
 
-        <Text style={s.sectionLabel}>INBOX</Text>
+        <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>INBOX</Text>
         {loading ? (
-          <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 30 }} />
+          <ActivityIndicator size="large" color={colors.dark} style={{ marginTop: 30 }} />
         ) : messages.length === 0 ? (
-          <View style={s.emptyState}>
-            <Text style={s.emptyIcon}>✉</Text>
-            <Text style={s.emptyTitle}>No messages yet</Text>
-            <Text style={s.emptySub}>Messages from teachers and the school will appear here.</Text>
+          <View style={{ alignItems: 'center', paddingTop: 40, paddingBottom: 20 }}>
+            <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md }}>
+              <Ionicons name="mail-open-outline" size={28} color={colors.textMuted} />
+            </View>
+            <Text style={{ fontSize: FONT.md, fontWeight: '700', color: colors.textPrimary, marginBottom: SPACING.xs }}>No messages yet</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, textAlign: 'center', lineHeight: 18 }}>Messages from teachers and the school will appear here.</Text>
           </View>
         ) : (
-          <View style={s.inboxCard}>
-            {messages.map((msg, i) => (
-              <TouchableOpacity
-                key={msg.id}
-                style={[s.msgRow, i < messages.length - 1 && s.msgRowBorder]}
-              >
-                <View style={s.unreadWrap}>
-                  {!msg.isRead && <View style={s.unreadDot} />}
-                </View>
-                <View style={[s.iconWrap, { backgroundColor: colors.greenLight }]}>
-                  <Text style={s.iconText}>!</Text>
-                </View>
-                <View style={s.msgBody}>
-                  <View style={s.msgTopRow}>
-                    <Text style={[s.msgSender, !msg.isRead && s.msgSenderUnread]} numberOfLines={1}>
-                      {msg.sender}
-                    </Text>
-                    <Text style={s.msgTime}>{getTimeLabel(msg.time)}</Text>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            {messages.map((msg, i) => {
+              const isLast = i >= messages.length - 1;
+              return (
+                <TouchableOpacity
+                  key={msg.id}
+                  style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}
+                >
+                  {!msg.isRead ? (
+                    <View style={{ width: 8, alignItems: 'center' }}>
+                      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ACCENT.green.color }} />
+                    </View>
+                  ) : (
+                    <View style={{ width: 8 }} />
+                  )}
+                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: ACCENT.blue.tint, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Ionicons name="chatbubble-outline" size={16} color={ACCENT.blue.color} />
                   </View>
-                  <Text style={s.msgPreview} numberOfLines={2}>{msg.message}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                      <Text style={{ fontSize: FONT.sm, fontWeight: !msg.isRead ? '700' : '500', color: colors.textPrimary, flex: 1 }} numberOfLines={1}>
+                        {msg.sender}
+                      </Text>
+                      <Text style={{ fontSize: FONT.xs, color: colors.textMuted, marginLeft: SPACING.sm }}>{getTimeLabel(msg.time)}</Text>
+                    </View>
+                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, lineHeight: 16 }} numberOfLines={2}>{msg.message}</Text>
+                  </View>
+                  {!isLast && <View style={{ position: 'absolute', bottom: 0, left: 56, right: SPACING.xl, height: 1, backgroundColor: colors.borderCard }} />}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         )}
-        <View style={{ height: 30 }} />
       </ScrollView>
     </View>
   );
-}
-
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-    headerTitle: { fontSize: 20, fontWeight: '700', color: colors.white },
-    headerSub: { fontSize: 12, color: colors.textSecondary },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    sectionLabel: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
-    composeCard: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 20, overflow: 'hidden' },
-    composeRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    composeRowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-    composeIcon: { fontSize: 20 },
-    composeBody: { flex: 1 },
-    composeTitle: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-    composeSub: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-    composeArrow: { fontSize: 20, color: colors.textSecondary, fontWeight: '300' },
-    inboxCard: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 14, overflow: 'hidden' },
-    msgRow: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
-    msgRowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-    unreadWrap: { width: 8, alignItems: 'center' },
-    unreadDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green },
-    iconWrap: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-    iconText: { fontSize: 14 },
-    msgBody: { flex: 1 },
-    msgTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 },
-    msgSender: { fontSize: 12, fontWeight: '500', color: colors.textPrimary, flex: 1 },
-    msgSenderUnread: { fontWeight: '700' },
-    msgTime: { fontSize: 10, color: colors.textSecondary, marginLeft: 8 },
-    msgPreview: { fontSize: 11, color: colors.textSecondary, lineHeight: 16 },
-    emptyState: { alignItems: 'center', paddingTop: 40, paddingBottom: 20 },
-    emptyIcon: { fontSize: 32, color: colors.border, marginBottom: 10 },
-    emptyTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 },
-    emptySub: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', lineHeight: 18 },
-  });
 }

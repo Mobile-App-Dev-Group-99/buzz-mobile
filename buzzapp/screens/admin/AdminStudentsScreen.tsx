@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, FlatList, ActivityIndicator, RefreshControl, TouchableOpacity, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi, adminApi } from '../../src/services/api';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { ScreenHeader, EmptyState, Avatar, Badge } from '../../src/components/UIComponents';
 
 interface Student {
   id: number;
@@ -63,51 +65,61 @@ export default function AdminStudentsScreen() {
     );
   }
 
-  const s = styles(colors);
-
   function renderItem({ item }: { item: Student }) {
+    const genderBadge = item.gender
+      ? {
+          label: item.gender === 'MALE' ? 'M' : 'F',
+          color: item.gender === 'MALE' ? ACCENT.blue.color : ACCENT.purple.color,
+          bg: item.gender === 'MALE' ? ACCENT.blue.tint : ACCENT.purple.tint,
+        }
+      : null;
+
     return (
       <TouchableOpacity
-        style={s.card}
+        style={[styles.card, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}
         onLongPress={() => handleDelete(item)}
         activeOpacity={0.7}
       >
-        <View style={s.cardLeft}>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{item.firstName[0]}{item.lastName[0]}</Text>
-          </View>
+        <Avatar name={`${item.firstName} ${item.lastName}`} size={44} />
+        <View style={styles.cardBody}>
+          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+            {item.firstName} {item.lastName}
+          </Text>
+          <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+            {item.className}
+            {item.studentType ? `  ·  ${item.studentType}` : ''}
+          </Text>
         </View>
-        <View style={s.cardBody}>
-          <Text style={s.name}>{item.firstName} {item.lastName}</Text>
-          <Text style={s.meta}>{item.className}{item.gender ? ` · ${item.gender}` : ''}{item.studentType ? ` · ${item.studentType}` : ''}</Text>
-        </View>
-        <Text style={s.id}>#{item.id}</Text>
+        {genderBadge && <Badge label={genderBadge.label} color={genderBadge.color} bg={genderBadge.bg} />}
       </TouchableOpacity>
     );
   }
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <Text style={s.headerTitle}>Students</Text>
-        <Text style={s.headerCount}>{students.length} registered</Text>
-      </View>
+    <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
+      <ScreenHeader
+        title="Students"
+        subtitle={`${students.length} registered`}
+        rightIcon="notifications-outline"
+        onRightPress={() => {}}
+      />
 
       {loading ? (
-        <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 60 }} />
       ) : (
         <FlatList
           data={students}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
-          contentContainerStyle={s.body}
+          contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} />}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Text style={s.emptyTitle}>No Students Yet</Text>
-              <Text style={s.emptySub}>Register students from the "Add Student" tab.</Text>
-            </View>
+            <EmptyState
+              icon="people-outline"
+              title="No Students Yet"
+              subtitle="Register students from the Actions tab."
+            />
           }
           ListFooterComponent={<View style={{ height: 30 }} />}
         />
@@ -116,23 +128,19 @@ export default function AdminStudentsScreen() {
   );
 }
 
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTitle: { fontSize: 20, fontWeight: '700', color: colors.white },
-    headerCount: { fontSize: 12, color: '#888', marginTop: 2 },
-    body: { paddingHorizontal: 14, paddingTop: 14 },
-    empty: { alignItems: 'center', paddingTop: 60 },
-    emptyTitle: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, marginBottom: 6 },
-    emptySub: { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
-    card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 10 },
-    cardLeft: { marginRight: 12 },
-    avatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: colors.greenLight, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 14, fontWeight: '700', color: colors.greenDark },
-    cardBody: { flex: 1 },
-    name: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-    meta: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-    id: { fontSize: 11, color: '#ccc' },
-  });
-}
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  body: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: RADIUS.xxl,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    marginBottom: SPACING.md,
+    gap: SPACING.md,
+  },
+  cardBody: { flex: 1 },
+  name: { fontSize: FONT.md, fontWeight: '600' },
+  meta: { fontSize: FONT.sm, marginTop: 2 },
+});

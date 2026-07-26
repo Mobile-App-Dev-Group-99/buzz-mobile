@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 interface RosterStudent {
   id: number;
@@ -14,7 +15,6 @@ interface RosterStudent {
 
 export default function TeacherHomeScreen() {
   const { colors } = useTheme();
-  const s = styles(colors);
   const [className, setClassName] = useState('');
   const [roster, setRoster] = useState<RosterStudent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,68 +71,72 @@ export default function TeacherHomeScreen() {
   const lateCount = roster.filter(s => s.todayStatus === 'LATE').length;
   const absentCount = roster.filter(s => s.todayStatus === 'ABSENT' || s.todayStatus === 'NOT_MARKED').length;
 
-  const getStatusColor = (status: string) => {
-    if (status === 'ARRIVED' || status === 'PRESENT') return colors.green;
-    if (status === 'LATE') return colors.amber;
-    if (status === 'ABSENT') return colors.red;
-    return colors.border;
+  const getStatusConfig = (status: string) => {
+    if (status === 'ARRIVED' || status === 'PRESENT') return { bg: ACCENT.green.tint, color: ACCENT.green.color, label: 'Present' };
+    if (status === 'LATE') return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, label: 'Late' };
+    if (status === 'ABSENT') return { bg: ACCENT.red.tint, color: ACCENT.red.color, label: 'Absent' };
+    return { bg: colors.bgInput, color: colors.textMuted, label: 'Not Marked' };
   };
 
-  const getStatusLabel = (status: string) => {
-    if (status === 'ARRIVED' || status === 'PRESENT') return 'Present';
-    if (status === 'LATE') return 'Late';
-    if (status === 'ABSENT') return 'Absent';
-    return 'Not Marked';
+  const getInitials = (first: string, last: string) => {
+    return `${(first?.[0] || '').toUpperCase()}${(last?.[0] || '').toUpperCase()}`;
+  };
+
+  const getAvatarColor = (first: string) => {
+    const palette = [ACCENT.green, ACCENT.blue, ACCENT.purple, ACCENT.orange, ACCENT.teal];
+    const charCode = (first?.[0] || 'A').charCodeAt(0);
+    return palette[charCode % palette.length];
   };
 
   if (loading) {
     return (
-      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={colors.green} />
+      <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
   }
 
   if (!className) {
     return (
-      <View style={s.root}>
-        <View style={s.header}>
-          <Text style={s.headerTitle}>Attendance</Text>
+      <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+        <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+          <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Attendance</Text>
+          <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Class roster</Text>
         </View>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
-          <Text style={{ fontSize: 16, color: colors.textSecondary, textAlign: 'center' }}>
-            No class assigned. Ask your admin to assign you to a class.
-          </Text>
+          <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.lg }}>
+            <Ionicons name="school-outline" size={28} color={colors.textMuted} />
+          </View>
+          <Text style={{ fontSize: FONT.md, fontWeight: '600', color: colors.textPrimary, marginBottom: SPACING.xs }}>No Class Assigned</Text>
+          <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, textAlign: 'center' }}>Ask your admin to assign you to a class.</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <Text style={s.headerTitle}>{className}</Text>
-        <Text style={s.headerSub}>Class Roster · {roster.length} students</Text>
-        <View style={s.statsRow}>
-          <View style={s.statItem}>
-            <Text style={s.statVal}>{presentCount}</Text>
-            <Text style={s.statLabel}>Present</Text>
-          </View>
-          <View style={s.statDivider} />
-          <View style={s.statItem}>
-            <Text style={[s.statVal, { color: colors.amber }]}>{lateCount}</Text>
-            <Text style={s.statLabel}>Late</Text>
-          </View>
-          <View style={s.statDivider} />
-          <View style={s.statItem}>
-            <Text style={[s.statVal, { color: colors.red }]}>{absentCount}</Text>
-            <Text style={s.statLabel}>Absent</Text>
-          </View>
-          <View style={s.statDivider} />
-          <View style={s.statItem}>
-            <Text style={s.statVal}>{roster.length}</Text>
-            <Text style={s.statLabel}>Total</Text>
-          </View>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+      <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+        <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>{className}</Text>
+        <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Class Roster · {roster.length} students</Text>
+      </View>
+
+      <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.lg }}>
+        <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+          {[
+            { label: 'Present', value: presentCount, bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle-outline' as const },
+            { label: 'Late', value: lateCount, bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time-outline' as const },
+            { label: 'Absent', value: absentCount, bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle-outline' as const },
+            { label: 'Total', value: roster.length, bg: colors.bgInput, color: colors.textPrimary, icon: 'people-outline' as const },
+          ].map((stat, i) => (
+            <View key={i} style={{ flex: 1, backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.md, borderWidth: 1, borderColor: colors.borderCard, alignItems: 'center', ...shadowStyle(colors, 'sm') }}>
+              <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: stat.bg, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.sm }}>
+                <Ionicons name={stat.icon} size={18} color={stat.color} />
+              </View>
+              <Text style={{ fontSize: FONT.xl, fontWeight: '700', color: stat.color, letterSpacing: -0.5 }}>{stat.value}</Text>
+              <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{stat.label}</Text>
+            </View>
+          ))}
         </View>
       </View>
 
@@ -140,90 +144,62 @@ export default function TeacherHomeScreen() {
         data={roster}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item: student }) => {
-          const statusColor = getStatusColor(student.todayStatus);
+          const statusConfig = getStatusConfig(student.todayStatus);
+          const avatarColors = getAvatarColor(student.firstName);
           const isMarkingItem = marking === student.id;
           return (
-            <View style={s.studentCard}>
-              <View style={s.studentInfo}>
-                <View style={[s.studentAvatar, { backgroundColor: statusColor }]}>
-                  <Text style={s.studentAvatarText}>
-                    {(student.firstName?.[0] || '').toUpperCase()}
-                  </Text>
+            <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.sm, marginHorizontal: SPACING.xl, ...shadowStyle(colors, 'sm') }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                <View style={{ width: 42, height: 42, borderRadius: RADIUS.md, backgroundColor: avatarColors.tint, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontSize: FONT.sm, fontWeight: '700', color: avatarColors.color }}>{getInitials(student.firstName, student.lastName)}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.studentName}>{student.firstName} {student.lastName}</Text>
-                  <Text style={[s.studentStatus, { color: statusColor }]}>
-                    {getStatusLabel(student.todayStatus)}
-                  </Text>
+                  <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{student.firstName} {student.lastName}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
+                    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.pill, backgroundColor: statusConfig.bg }}>
+                      <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: statusConfig.color }}>{statusConfig.label}</Text>
+                    </View>
+                  </View>
                 </View>
-              </View>
-              <View style={s.markButtons}>
-                <TouchableOpacity
-                  style={[s.markBtn, s.markBtnPresent, isMarkingItem && { opacity: 0.5 }]}
-                  onPress={() => markStudent(student.id, 'PRESENT')}
-                  disabled={isMarkingItem}
-                >
-                  <Text style={s.markBtnText}>✓</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[s.markBtn, s.markBtnLate, isMarkingItem && { opacity: 0.5 }]}
-                  onPress={() => markStudent(student.id, 'LATE')}
-                  disabled={isMarkingItem}
-                >
-                  <Text style={s.markBtnText}>L</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[s.markBtn, s.markBtnAbsent, isMarkingItem && { opacity: 0.5 }]}
-                  onPress={() => markStudent(student.id, 'ABSENT')}
-                  disabled={isMarkingItem}
-                >
-                  <Text style={s.markBtnText}>✕</Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <TouchableOpacity
+                    style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center', opacity: isMarkingItem ? 0.5 : 1 }}
+                    onPress={() => markStudent(student.id, 'PRESENT')}
+                    disabled={isMarkingItem}
+                  >
+                    <Ionicons name="checkmark" size={16} color={ACCENT.green.color} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: ACCENT.amber.tint, alignItems: 'center', justifyContent: 'center', opacity: isMarkingItem ? 0.5 : 1 }}
+                    onPress={() => markStudent(student.id, 'LATE')}
+                    disabled={isMarkingItem}
+                  >
+                    <Ionicons name="time" size={16} color={ACCENT.amber.color} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: ACCENT.red.tint, alignItems: 'center', justifyContent: 'center', opacity: isMarkingItem ? 0.5 : 1 }}
+                    onPress={() => markStudent(student.id, 'ABSENT')}
+                    disabled={isMarkingItem}
+                  >
+                    <Ionicons name="close" size={16} color={ACCENT.red.color} />
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
           );
         }}
-        contentContainerStyle={s.body}
+        contentContainerStyle={{ paddingTop: SPACING.sm, paddingBottom: 30 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.dark} />}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <Text style={{ fontSize: 14, color: colors.textSecondary }}>No students in this class yet</Text>
+            <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md }}>
+              <Ionicons name="people-outline" size={28} color={colors.textMuted} />
+            </View>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary }}>No students in this class yet</Text>
           </View>
         }
-        ListFooterComponent={<View style={{ height: 30 }} />}
       />
     </View>
   );
-}
-
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTitle: { fontSize: 18, fontWeight: '700', color: colors.white, marginBottom: 2 },
-    headerSub: { fontSize: 12, color: colors.textSecondary, marginBottom: 14 },
-    statsRow: { flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 12, padding: 12 },
-    statItem: { flex: 1, alignItems: 'center' },
-    statVal: { fontSize: 20, fontWeight: '700', color: colors.white },
-    statLabel: { fontSize: 10, color: colors.textSecondary, marginTop: 2 },
-    statDivider: { width: 0.5, backgroundColor: colors.border },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    studentCard: {
-      backgroundColor: colors.card, borderRadius: 10, padding: 14,
-      borderWidth: 1, borderColor: colors.border, marginBottom: 10,
-      flexDirection: 'row', alignItems: 'center', gap: 12,
-    },
-    studentInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    studentAvatar: { width: 38, height: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-    studentAvatarText: { fontSize: 14, fontWeight: '700', color: colors.white },
-    studentName: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-    studentStatus: { fontSize: 11, fontWeight: '500', marginTop: 1 },
-    markButtons: { flexDirection: 'row', gap: 6 },
-    markBtn: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-    markBtnPresent: { backgroundColor: colors.greenLight },
-    markBtnLate: { backgroundColor: colors.amberLight },
-    markBtnAbsent: { backgroundColor: colors.redLight },
-    markBtnText: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
-  });
 }

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton, Chip } from '../../src/components/UIComponents';
 
 interface Student {
   id: number;
@@ -85,162 +87,183 @@ export default function AdminRegisterParentScreen() {
     }
   }
 
-  const s = styles(colors);
-
   return (
     <KeyboardAvoidingView
-      style={s.root}
+      style={[styles.root, { backgroundColor: colors.bgApp }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={s.header}>
-        <Text style={s.headerTitle}>Register Parent</Text>
-      </View>
+      <ScreenHeader
+        title="Register Parent"
+        subtitle="Add a parent and link to students"
+        rightIcon="notifications-outline"
+        onRightPress={() => {}}
+      />
 
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {success ? (
-          <View style={s.successCard}>
-            <Text style={s.successTitle}>Parent Registered</Text>
-            <Text style={s.successSub}>{firstName} {lastName} has been added.</Text>
+          <View style={[styles.successCard, { backgroundColor: ACCENT.green.tint }]}>
+            <View style={[styles.successIconWrap, { backgroundColor: ACCENT.green.color }]}>
+              <Ionicons name="checkmark" size={28} color="#FFFFFF" />
+            </View>
+            <Text style={[styles.successTitle, { color: ACCENT.green.color }]}>Parent Registered</Text>
+            <Text style={[styles.successSub, { color: ACCENT.green.color }]}>{firstName} {lastName} has been added.</Text>
           </View>
         ) : (
-          <View style={s.card}>
-            <Text style={s.sectionLabel}>PARENT INFO</Text>
+          <Card style={styles.cardPad}>
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Parent Info</Text>
 
-            <View style={s.inputGroup}>
-              <Text style={s.inputLabel}>First Name</Text>
-              <TextInput
-                style={s.input}
-                placeholder="e.g. Ama"
-                placeholderTextColor="#ccc"
-                value={firstName}
-                onChangeText={(t) => { setFirstName(t); setError(''); }}
-              />
-            </View>
+            <FormInput
+              label="First Name"
+              value={firstName}
+              onChangeText={(t) => { setFirstName(t); setError(''); }}
+              placeholder="e.g. Ama"
+            />
 
-            <View style={s.inputGroup}>
-              <Text style={s.inputLabel}>Last Name</Text>
-              <TextInput
-                style={s.input}
-                placeholder="e.g. Mensah"
-                placeholderTextColor="#ccc"
-                value={lastName}
-                onChangeText={(t) => { setLastName(t); setError(''); }}
-              />
-            </View>
+            <FormInput
+              label="Last Name"
+              value={lastName}
+              onChangeText={(t) => { setLastName(t); setError(''); }}
+              placeholder="e.g. Mensah"
+            />
 
-            <View style={s.inputGroup}>
-              <Text style={s.inputLabel}>Phone (optional)</Text>
-              <TextInput
-                style={s.input}
-                placeholder="e.g. 024 123 4567"
-                placeholderTextColor="#ccc"
-                keyboardType="phone-pad"
-                value={phone}
-                onChangeText={(t) => { setPhone(t); setError(''); }}
-              />
-            </View>
+            <FormInput
+              label="Phone (optional)"
+              value={phone}
+              onChangeText={(t) => { setPhone(t); setError(''); }}
+              placeholder="e.g. 024 123 4567"
+              keyboardType="phone-pad"
+            />
 
-            <Text style={s.sectionLabel}>LOGIN CREDENTIALS</Text>
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Login Credentials</Text>
 
-            <View style={s.inputGroup}>
-              <Text style={s.inputLabel}>Email</Text>
-              <TextInput
-                style={s.input}
-                placeholder="parent@email.com"
-                placeholderTextColor="#ccc"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={(t) => { setEmail(t); setError(''); }}
-              />
-            </View>
+            <FormInput
+              label="Email"
+              value={email}
+              onChangeText={(t) => { setEmail(t); setError(''); }}
+              placeholder="parent@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
 
-            <View style={s.inputGroup}>
-              <Text style={s.inputLabel}>Password</Text>
-              <TextInput
-                style={s.input}
-                placeholder="Min 6 characters"
-                placeholderTextColor="#ccc"
-                secureTextEntry
-                value={password}
-                onChangeText={(t) => { setPassword(t); setError(''); }}
-              />
-            </View>
+            <PasswordInput
+              label="Password"
+              value={password}
+              onChangeText={(t) => { setPassword(t); setError(''); }}
+              placeholder="Min 6 characters"
+            />
 
-            <Text style={s.sectionLabel}>LINK TO STUDENTS (OPTIONAL)</Text>
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Link to Students (Optional)</Text>
             {loadingStudents ? (
-              <ActivityIndicator size="small" color={colors.green} style={{ marginVertical: 10 }} />
+              <ActivityIndicator size="small" color={colors.green} style={{ marginVertical: SPACING.lg }} />
             ) : students.length === 0 ? (
-              <Text style={s.emptyText}>No students registered yet. Add students first.</Text>
+              <View style={[styles.emptyBox, { backgroundColor: colors.bgInput }]}>
+                <Ionicons name="people-outline" size={24} color={colors.textMuted} />
+                <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No students registered yet</Text>
+              </View>
             ) : (
-              <View style={s.studentList}>
+              <View style={styles.chipGrid}>
                 {students.map(st => {
                   const active = selectedStudents.includes(st.id);
                   return (
-                    <TouchableOpacity
+                    <Chip
                       key={st.id}
-                      style={[s.studentChip, active && s.studentChipActive]}
+                      label={`${st.firstName} ${st.lastName} (${st.className})`}
+                      active={active}
                       onPress={() => toggleStudent(st.id)}
-                    >
-                      {active && <Text style={s.checkIcon}>✓ </Text>}
-                      <Text style={[s.studentChipText, active && s.studentChipTextActive]}>
-                        {st.firstName} {st.lastName} ({st.className})
-                      </Text>
-                    </TouchableOpacity>
+                      icon={active ? 'checkmark-circle' : undefined}
+                    />
                   );
                 })}
               </View>
             )}
-            {selectedStudents.length > 0 && (
-              <Text style={s.selectedCount}>{selectedStudents.length} student{selectedStudents.length > 1 ? 's' : ''} selected</Text>
-            )}
 
-            {error !== '' && (
-              <View style={s.errorBox}>
-                <Text style={s.errorText}>{error}</Text>
+            {selectedStudents.length > 0 && (
+              <View style={styles.selectedRow}>
+                <Ionicons name="checkmark-circle" size={14} color={ACCENT.green.color} />
+                <Text style={[styles.selectedCount, { color: ACCENT.green.color }]}>
+                  {selectedStudents.length} student{selectedStudents.length > 1 ? 's' : ''} selected
+                </Text>
               </View>
             )}
 
-            <TouchableOpacity
-              style={[s.submitBtn, !allFilled && s.submitBtnDisabled]}
+            {error !== '' && (
+              <View style={[styles.errorBox, { backgroundColor: ACCENT.red.tint }]}>
+                <Ionicons name="alert-circle-outline" size={16} color={ACCENT.red.color} />
+                <Text style={[styles.errorText, { color: ACCENT.red.color }]}>{error}</Text>
+              </View>
+            )}
+
+            <PrimaryButton
+              title={loading ? 'Registering...' : 'Register Parent'}
               onPress={handleSubmit}
               disabled={!allFilled || loading}
-            >
-              <Text style={s.submitBtnText}>{loading ? 'Registering...' : 'Register Parent'}</Text>
-            </TouchableOpacity>
-          </View>
+              loading={loading}
+              icon="person-add-outline"
+            />
+          </Card>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTitle: { fontSize: 20, fontWeight: '700', color: colors.white },
-    scroll: { padding: 14 },
-    card: { backgroundColor: colors.card, borderRadius: 10, padding: 20, borderWidth: 1, borderColor: colors.border },
-    sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginTop: 8 },
-    inputGroup: { marginBottom: 14 },
-    inputLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-    input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: colors.textPrimary, backgroundColor: colors.inputBg },
-    studentList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-    studentChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.inputBg },
-    studentChipActive: { borderColor: colors.green, backgroundColor: colors.greenLight },
-    studentChipText: { fontSize: 12, fontWeight: '500', color: colors.textPrimary },
-    studentChipTextActive: { color: colors.greenDark, fontWeight: '600' },
-    checkIcon: { fontSize: 12, fontWeight: '700', color: colors.greenDark },
-    selectedCount: { fontSize: 11, color: colors.green, fontWeight: '600', marginBottom: 14 },
-    emptyText: { fontSize: 12, color: colors.textSecondary, marginBottom: 14 },
-    errorBox: { backgroundColor: colors.redLight, borderRadius: 10, padding: 12, marginBottom: 14 },
-    errorText: { fontSize: 12, color: colors.red, fontWeight: '500' },
-    submitBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginTop: 6 },
-    submitBtnDisabled: { backgroundColor: '#ccc' },
-    submitBtnText: { fontSize: 15, fontWeight: '700', color: colors.white },
-    successCard: { backgroundColor: colors.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 20 },
-    successTitle: { fontSize: 18, fontWeight: '700', color: colors.greenDark, marginBottom: 8 },
-    successSub: { fontSize: 13, color: colors.greenDark, textAlign: 'center' },
-  });
-}
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  scroll: { padding: SPACING.lg },
+  cardPad: { padding: SPACING.xl },
+  sectionLabel: {
+    fontSize: FONT.xs,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: SPACING.md,
+    marginTop: SPACING.sm,
+  },
+  chipGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  selectedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.lg,
+  },
+  selectedCount: { fontSize: FONT.sm, fontWeight: '600' },
+  emptyBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    borderRadius: RADIUS.md,
+    padding: SPACING.lg,
+    marginBottom: SPACING.lg,
+  },
+  emptyText: { fontSize: FONT.sm },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    borderRadius: RADIUS.md,
+    padding: SPACING.lg,
+    marginBottom: SPACING.lg,
+  },
+  errorText: { fontSize: FONT.sm, fontWeight: '500', flex: 1 },
+  successCard: {
+    borderRadius: RADIUS.xxl,
+    padding: SPACING.xxxl,
+    alignItems: 'center',
+    marginTop: SPACING.xxxl,
+  },
+  successIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.lg,
+  },
+  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginBottom: SPACING.sm },
+  successSub: { fontSize: FONT.sm, textAlign: 'center' },
+});

@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Modal } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 interface ExeatData {
   id: number;
@@ -28,7 +29,6 @@ type FilterTab = 'PENDING' | 'APPROVED' | 'DENIED';
 
 export default function TeacherExeatScreen() {
   const { colors } = useTheme();
-  const s = styles(colors);
   const [exeats, setExeats] = useState<ExeatData[]>([]);
   const [filter, setFilter] = useState<FilterTab>('PENDING');
   const [loading, setLoading] = useState(true);
@@ -111,10 +111,10 @@ export default function TeacherExeatScreen() {
     setCreating(false);
   };
 
-  const getStatusColor = (status: string) => {
-    if (status === 'APPROVED') return colors.green;
-    if (status === 'DENIED') return colors.red;
-    return colors.amber;
+  const getStatusConfig = (status: string) => {
+    if (status === 'APPROVED') return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle' as const };
+    if (status === 'DENIED') return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle' as const };
+    return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time' as const };
   };
 
   const formatDate = (dateStr: string | null) => {
@@ -124,149 +124,189 @@ export default function TeacherExeatScreen() {
     } catch { return dateStr; }
   };
 
+  const getInitials = (name: string) => {
+    const parts = name?.split(' ') || [];
+    return `${(parts[0]?.[0] || '?').toUpperCase()}${(parts[1]?.[0] || '').toUpperCase()}`;
+  };
+
   if (loading) {
     return (
-      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={colors.green} />
+      <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
   }
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <View style={s.headerTop}>
-          <Text style={s.headerTitle}>Exeats</Text>
-          <TouchableOpacity style={s.createBtn} onPress={() => setShowCreate(true)}>
-            <Text style={s.createBtnText}>+ New</Text>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+      <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View>
+            <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Exeats</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Manage student requests</Text>
+          </View>
+          <TouchableOpacity
+            style={{ backgroundColor: colors.dark, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            onPress={() => setShowCreate(true)}
+          >
+            <Ionicons name="add" size={16} color="#FFFFFF" />
+            <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: '#FFFFFF' }}>New</Text>
           </TouchableOpacity>
-        </View>
-        <View style={s.filterRow}>
-          {(['PENDING', 'APPROVED', 'DENIED'] as FilterTab[]).map(tab => (
-            <TouchableOpacity
-              key={tab}
-              style={[s.filterTab, filter === tab && s.filterTabActive]}
-              onPress={() => setFilter(tab)}
-            >
-              <Text style={[s.filterText, filter === tab && s.filterTextActive]}>
-                {tab} ({counts[tab]})
-              </Text>
-            </TouchableOpacity>
-          ))}
         </View>
       </View>
 
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
+      <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.lg }}>
+        <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+          {(['PENDING', 'APPROVED', 'DENIED'] as FilterTab[]).map(tab => {
+            const isActive = filter === tab;
+            return (
+              <TouchableOpacity
+                key={tab}
+                style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg, borderRadius: RADIUS.pill, backgroundColor: isActive ? colors.dark : colors.bgInput }}
+                onPress={() => setFilter(tab)}
+              >
+                <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: isActive ? '#FFFFFF' : colors.textSecondary }}>
+                  {tab} ({counts[tab]})
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         {filtered.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <Text style={{ fontSize: 14, color: colors.textSecondary }}>
-              No {filter.toLowerCase()} exeats
-            </Text>
+            <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md }}>
+              <Ionicons name="document-text-outline" size={28} color={colors.textMuted} />
+            </View>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary }}>No {filter.toLowerCase()} exeats</Text>
           </View>
         ) : (
-          filtered.map(exeat => (
-            <View key={exeat.id} style={s.exeatCard}>
-              <View style={s.exeatTop}>
-                <View style={s.exeatStudent}>
-                  <View style={[s.exeatAvatar, { backgroundColor: getStatusColor(exeat.status) }]}>
-                    <Text style={s.exeatAvatarText}>
-                      {(exeat.studentName?.[0] || '?').toUpperCase()}
-                    </Text>
+          filtered.map(exeat => {
+            const statusConfig = getStatusConfig(exeat.status);
+            return (
+              <View key={exeat.id} style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.sm, ...shadowStyle(colors, 'sm') }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: SPACING.md }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                    <View style={{ width: 40, height: 40, borderRadius: RADIUS.sm, backgroundColor: statusConfig.bg, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={statusConfig.icon} size={20} color={statusConfig.color} />
+                    </View>
+                    <View>
+                      <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{exeat.studentName}</Text>
+                      <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 1 }}>{exeat.studentClass}</Text>
+                    </View>
                   </View>
-                  <View>
-                    <Text style={s.exeatName}>{exeat.studentName}</Text>
-                    <Text style={s.exeatClass}>{exeat.studentClass}</Text>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, backgroundColor: statusConfig.bg }}>
+                    <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: statusConfig.color }}>{exeat.status}</Text>
                   </View>
                 </View>
-                <View style={[s.statusBadge, { backgroundColor: getStatusColor(exeat.status) + '20' }]}>
-                  <Text style={[s.statusText, { color: getStatusColor(exeat.status) }]}>{exeat.status}</Text>
+
+                <Text style={{ fontSize: FONT.sm, color: colors.textPrimary, marginBottom: SPACING.sm, lineHeight: 20 }}>{exeat.reason}</Text>
+
+                {exeat.expectedReturn && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <Ionicons name="calendar-outline" size={14} color={colors.textSecondary} />
+                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>Expected return: {formatDate(exeat.expectedReturn)}</Text>
+                  </View>
+                )}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
+                  <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>Created: {formatDate(exeat.createdAt)}</Text>
                 </View>
+                {exeat.status === 'APPROVED' && exeat.approvedByName && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <Ionicons name="person-outline" size={14} color={colors.textSecondary} />
+                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>Approved by: {exeat.approvedByName}</Text>
+                  </View>
+                )}
+
+                {exeat.status === 'PENDING' && (
+                  <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md }}>
+                    <TouchableOpacity
+                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: ACCENT.red.tint, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
+                      onPress={() => handleDeny(exeat.id)}
+                      disabled={acting === exeat.id}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="close" size={16} color={ACCENT.red.color} />
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.red.color }}>Deny</Text>
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
+                      onPress={() => handleApprove(exeat.id)}
+                      disabled={acting === exeat.id}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="checkmark" size={16} color={ACCENT.green.color} />
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.green.color }}>Approve</Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
-              <Text style={s.exeatReason}>{exeat.reason}</Text>
-              {exeat.expectedReturn && (
-                <Text style={s.exeatMeta}>Expected return: {formatDate(exeat.expectedReturn)}</Text>
-              )}
-              <Text style={s.exeatMeta}>Created: {formatDate(exeat.createdAt)}</Text>
-              {exeat.status === 'APPROVED' && exeat.approvedByName && (
-                <Text style={s.exeatMeta}>Approved by: {exeat.approvedByName}</Text>
-              )}
-              {exeat.status === 'PENDING' && (
-                <View style={s.actionRow}>
-                  <TouchableOpacity
-                    style={[s.actionBtn, s.denyBtn, acting === exeat.id && { opacity: 0.5 }]}
-                    onPress={() => handleDeny(exeat.id)}
-                    disabled={acting === exeat.id}
-                  >
-                    <Text style={s.denyBtnText}>✕ Deny</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[s.actionBtn, s.approveBtn, acting === exeat.id && { opacity: 0.5 }]}
-                    onPress={() => handleApprove(exeat.id)}
-                    disabled={acting === exeat.id}
-                  >
-                    <Text style={s.approveBtnText}>✓ Approve</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          ))
+            );
+          })
         )}
-        <View style={{ height: 30 }} />
       </ScrollView>
 
       <Modal visible={showCreate} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
-          <View style={s.modalContent}>
-            <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>Create Exeat</Text>
-              <TouchableOpacity onPress={() => setShowCreate(false)}>
-                <Text style={s.modalClose}>✕</Text>
+        <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: colors.bgCard, borderTopLeftRadius: RADIUS.xxl, borderTopRightRadius: RADIUS.xxl, padding: SPACING.xl, maxHeight: '80%' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.xl }}>
+              <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary }}>Create Exeat</Text>
+              <TouchableOpacity onPress={() => setShowCreate(false)} style={{ width: 32, height: 32, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="close" size={16} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={s.fieldLabel}>Student</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-                <View style={s.studentPicker}>
-                  {students.map((stu) => (
-                    <TouchableOpacity
-                      key={stu.id}
-                      style={[s.studentChip, selectedStudent === stu.id && s.studentChipActive]}
-                      onPress={() => setSelectedStudent(stu.id)}
-                    >
-                      <Text style={[s.studentChipText, selectedStudent === stu.id && s.studentChipTextActive]}>
-                        {stu.firstName} {stu.lastName}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Student</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: SPACING.xl }}>
+                <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+                  {students.map((stu) => {
+                    const isActive = selectedStudent === stu.id;
+                    return (
+                      <TouchableOpacity
+                        key={stu.id}
+                        style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, borderRadius: RADIUS.md, backgroundColor: isActive ? colors.dark : colors.bgInput, borderWidth: 1, borderColor: isActive ? colors.dark : colors.borderCard }}
+                        onPress={() => setSelectedStudent(stu.id)}
+                      >
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: isActive ? '#FFFFFF' : colors.textPrimary }}>
+                          {stu.firstName} {stu.lastName}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </ScrollView>
 
-              <Text style={s.fieldLabel}>Reason</Text>
+              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Reason</Text>
               <TextInput
-                style={s.input}
+                style={{ height: 100, borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, fontSize: FONT.sm, color: colors.textPrimary, marginBottom: SPACING.xl, backgroundColor: colors.bgInput, textAlignVertical: 'top' }}
                 value={reason}
                 onChangeText={setReason}
                 placeholder="Why is the student leaving?"
-                placeholderTextColor={colors.textSecondary}
+                placeholderTextColor={colors.textMuted}
                 multiline
               />
 
-              <Text style={s.fieldLabel}>Expected Return (optional)</Text>
+              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Expected Return (optional)</Text>
               <TextInput
-                style={s.input}
+                style={{ height: 52, borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, fontSize: FONT.sm, color: colors.textPrimary, marginBottom: SPACING.xl, backgroundColor: colors.bgInput }}
                 value={expectedReturn}
                 onChangeText={setExpectedReturn}
                 placeholder="YYYY-MM-DDTHH:MM:SS"
-                placeholderTextColor={colors.textSecondary}
+                placeholderTextColor={colors.textMuted}
               />
 
               <TouchableOpacity
-                style={[s.submitBtn, creating && { opacity: 0.6 }]}
+                style={{ height: 52, borderRadius: RADIUS.md, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.xl, opacity: creating ? 0.6 : 1 }}
                 onPress={handleCreate}
                 disabled={creating}
               >
-                <Text style={s.submitBtnText}>{creating ? 'Creating...' : 'Create Exeat'}</Text>
+                <Text style={{ fontSize: FONT.md, fontWeight: '700', color: '#FFFFFF' }}>{creating ? 'Creating...' : 'Create Exeat'}</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -274,58 +314,4 @@ export default function TeacherExeatScreen() {
       </Modal>
     </View>
   );
-}
-
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 12, paddingHorizontal: 18 },
-    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    headerTitle: { fontSize: 18, fontWeight: '700', color: colors.white },
-    createBtn: { backgroundColor: colors.green, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
-    createBtnText: { fontSize: 12, fontWeight: '700', color: colors.white },
-    filterRow: { flexDirection: 'row', gap: 8 },
-    filterTab: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 6, backgroundColor: colors.inputBg },
-    filterTabActive: { backgroundColor: colors.green },
-    filterText: { fontSize: 11, fontWeight: '600', color: colors.textSecondary },
-    filterTextActive: { color: colors.white },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    exeatCard: {
-      backgroundColor: colors.card, borderRadius: 10, padding: 14,
-      borderWidth: 1, borderColor: colors.border, marginBottom: 10,
-    },
-    exeatTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    exeatStudent: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    exeatAvatar: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-    exeatAvatarText: { fontSize: 14, fontWeight: '700', color: colors.white },
-    exeatName: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-    exeatClass: { fontSize: 11, color: colors.textSecondary },
-    statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-    statusText: { fontSize: 10, fontWeight: '700' },
-    exeatReason: { fontSize: 13, color: colors.textPrimary, marginBottom: 6 },
-    exeatMeta: { fontSize: 11, color: colors.textSecondary, marginBottom: 2 },
-    actionRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-    actionBtn: { flex: 1, paddingVertical: 10, borderRadius: 6, alignItems: 'center' },
-    approveBtn: { backgroundColor: colors.greenLight },
-    approveBtnText: { fontSize: 13, fontWeight: '700', color: colors.greenDark },
-    denyBtn: { backgroundColor: colors.redLight },
-    denyBtnText: { fontSize: 13, fontWeight: '700', color: colors.red },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-    modalContent: { backgroundColor: colors.card, borderTopLeftRadius: 10, borderTopRightRadius: 10, padding: 20, maxHeight: '80%' },
-    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    modalTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-    modalClose: { fontSize: 20, color: colors.textSecondary },
-    fieldLabel: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-    studentPicker: { flexDirection: 'row', gap: 8 },
-    studentChip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border },
-    studentChipActive: { backgroundColor: colors.green, borderColor: colors.green },
-    studentChipText: { fontSize: 12, fontWeight: '500', color: colors.textPrimary },
-    studentChipTextActive: { color: colors.white },
-    input: {
-      borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12,
-      fontSize: 13, color: colors.textPrimary, marginBottom: 14, minHeight: 44, backgroundColor: colors.inputBg,
-    },
-    submitBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 20 },
-    submitBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
-  });
 }

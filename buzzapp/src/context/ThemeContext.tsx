@@ -1,92 +1,207 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 type ThemeMode = 'light' | 'dark' | 'system';
 
-interface ThemeColors {
+// ─── Accent family tints (from Section 1 spec) ───
+export const ACCENT = {
+  green:  { tint: '#E1F3E9', color: '#2E9E5B' },
+  blue:   { tint: '#E3ECFB', color: '#3E7BEE' },
+  orange: { tint: '#FCECDA', color: '#E08A2C' },
+  purple: { tint: '#ECE7FB', color: '#6E56CF' },
+  red:    { tint: '#FDE8E8', color: '#D94848' },
+  amber:  { tint: '#FEF3CD', color: '#D97706' },
+  teal:   { tint: '#D5F5F0', color: '#0D9488' },
+};
+
+// ─── Full color token set ───
+export interface ThemeColors {
+  // Core palette
+  bgApp: string;
+  bgCard: string;
+  bgInput: string;
+  bgHeader: string;
+  bgTabBar: string;
+  bgTabBarFloating: string;
+
+  // Text
+  textPrimary: string;
+  textSecondary: string;
+  textInverse: string;
+  textMuted: string;
+
+  // Borders
+  borderCard: string;
+  borderInput: string;
+  borderSubtle: string;
+
+  // Accent colors
   green: string;
   greenLight: string;
   greenDark: string;
-  dark: string;
   amber: string;
   amberLight: string;
   red: string;
   redLight: string;
   blue: string;
   blueLight: string;
-  gray: string;
-  white: string;
-  textPrimary: string;
-  textSecondary: string;
-  border: string;
-  card: string;
-  background: string;
-  headerBg: string;
-  inputBg: string;
-  tabBarBg: string;
-  tabBarBorder: string;
-  tabActive: string;
-  tabInactive: string;
+  purple: string;
+  purpleLight: string;
+  orange: string;
+  orangeLight: string;
+
+  // Navigation
+  navActiveBg: string;
+  navActiveText: string;
+  navInactive: string;
+  navIndicator: string;
+
+  // Status bar
   statusBar: 'light' | 'dark';
+
+  // Semantic
   shadow: string;
+  overlay: string;
+  divider: string;
+  white: string;
+  dark: string;
 }
 
 export const lightColors: ThemeColors = {
-  green: '#1D9E75',
-  greenLight: '#E1F5EE',
-  greenDark: '#0F6E56',
-  dark: '#1a1a18',
-  amber: '#854F0B',
-  amberLight: '#FAEEDA',
-  red: '#791F1F',
-  redLight: '#FCEBEB',
-  blue: '#0C447C',
-  blueLight: '#E6F1FB',
-  gray: '#F7F6F2',
-  white: '#ffffff',
-  textPrimary: '#1a1a18',
-  textSecondary: '#5F5E5A',
-  border: '#D8D5CC',
-  card: '#ffffff',
-  background: '#F7F6F2',
-  headerBg: '#1a1a18',
-  inputBg: '#F7F6F2',
-  tabBarBg: '#ffffff',
-  tabBarBorder: '#E8E5DC',
-  tabActive: '#1D9E75',
-  tabInactive: '#B0AEA6',
+  bgApp: '#F5F6F8',
+  bgCard: '#FFFFFF',
+  bgInput: '#F5F6F8',
+  bgHeader: '#1A1D29',
+  bgTabBar: '#FFFFFF',
+  bgTabBarFloating: '#FFFFFF',
+
+  textPrimary: '#1A1D29',
+  textSecondary: '#8A8D98',
+  textInverse: '#FFFFFF',
+  textMuted: '#B0B3BC',
+
+  borderCard: '#EEF0F3',
+  borderInput: '#D5D8E0',
+  borderSubtle: '#F0F1F4',
+
+  green: '#2E9E5B',
+  greenLight: '#E1F3E9',
+  greenDark: '#1A7A3E',
+  amber: '#D97706',
+  amberLight: '#FEF3CD',
+  red: '#D94848',
+  redLight: '#FDE8E8',
+  blue: '#3E7BEE',
+  blueLight: '#E3ECFB',
+  purple: '#6E56CF',
+  purpleLight: '#ECE7FB',
+  orange: '#E08A2C',
+  orangeLight: '#FCECDA',
+
+  navActiveBg: '#1A1D29',
+  navActiveText: '#FFFFFF',
+  navInactive: '#A6A9B2',
+  navIndicator: '#1A1D29',
+
   statusBar: 'light',
-  shadow: '#000000',
+  shadow: '#1A1D29',
+  overlay: 'rgba(0,0,0,0.4)',
+  divider: '#EEF0F3',
+  white: '#FFFFFF',
+  dark: '#1A1D29',
 };
 
 export const darkColors: ThemeColors = {
-  green: '#22C990',
-  greenLight: '#0D3B2E',
-  greenDark: '#2EDBA8',
-  dark: '#0D0D0C',
-  amber: '#D4922A',
-  amberLight: '#2A2012',
-  red: '#E85555',
-  redLight: '#3B1515',
-  blue: '#4A9ADE',
-  blueLight: '#0F2236',
-  gray: '#141413',
-  white: '#0D0D0C',
-  textPrimary: '#EDECEA',
-  textSecondary: '#9A9890',
-  border: '#2A2926',
-  card: '#1A1918',
-  background: '#141413',
-  headerBg: '#0D0D0C',
-  inputBg: '#1A1918',
-  tabBarBg: '#1A1918',
-  tabBarBorder: '#2A2926',
-  tabActive: '#22C990',
-  tabInactive: '#5F5E5A',
+  bgApp: '#0F1117',
+  bgCard: '#1A1C25',
+  bgInput: '#1A1C25',
+  bgHeader: '#0F1117',
+  bgTabBar: '#1A1C25',
+  bgTabBarFloating: '#1A1C25',
+
+  textPrimary: '#F0F1F4',
+  textSecondary: '#8A8D98',
+  textInverse: '#0F1117',
+  textMuted: '#555766',
+
+  borderCard: '#262830',
+  borderInput: '#2E3038',
+  borderSubtle: '#1E2028',
+
+  green: '#3DB86E',
+  greenLight: '#162B1E',
+  greenDark: '#5FD98E',
+  amber: '#F59E0B',
+  amberLight: '#2D2206',
+  red: '#EF6B6B',
+  redLight: '#2D1414',
+  blue: '#5B9BF5',
+  blueLight: '#131D33',
+  purple: '#8B72E8',
+  purpleLight: '#1C1733',
+  orange: '#F0A040',
+  orangeLight: '#2D2010',
+
+  navActiveBg: '#F0F1F4',
+  navActiveText: '#0F1117',
+  navInactive: '#555766',
+  navIndicator: '#F0F1F4',
+
   statusBar: 'light',
   shadow: '#000000',
+  overlay: 'rgba(0,0,0,0.6)',
+  divider: '#262830',
+  white: '#1A1C25',
+  dark: '#F0F1F4',
 };
+
+// ─── Spacing scale ───
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+  section: 40,
+} as const;
+
+// ─── Border radius ───
+export const RADIUS = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  pill: 999,
+} as const;
+
+// ─── Font sizes ───
+export const FONT = {
+  xs: 11,
+  sm: 13,
+  md: 15,
+  lg: 17,
+  xl: 20,
+  xxl: 24,
+  title: 28,
+  hero: 32,
+} as const;
+
+// ─── Shadows ───
+export function shadowStyle(colors: ThemeColors, elevation: 'sm' | 'md' | 'lg' = 'md') {
+  if (Platform.OS === 'android') {
+    return { elevation: elevation === 'sm' ? 2 : elevation === 'md' ? 4 : 8 };
+  }
+  const configs: Record<string, { shadowOpacity: number; shadowRadius: number; shadowOffset: { width: number; height: number } }> = {
+    sm: { shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+    md: { shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+    lg: { shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 6 } },
+  };
+  return { ...configs[elevation], shadowColor: colors.shadow };
+}
 
 interface ThemeContextType {
   colors: ThemeColors;
@@ -109,9 +224,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       const saved = await SecureStore.getItemAsync('theme_mode');
-      if (saved === 'light' || saved === 'dark' || saved === 'system') {
-        setModeState(saved);
-      }
+      if (saved === 'light' || saved === 'dark' || saved === 'system') setModeState(saved);
     })();
   }, []);
 

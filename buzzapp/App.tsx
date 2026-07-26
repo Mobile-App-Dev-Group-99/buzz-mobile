@@ -1,10 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
-import { ThemeProvider, useTheme, lightColors, darkColors } from './src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
+import { ThemeProvider, useTheme, ThemeColors, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from './src/context/ThemeContext';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ResultsScreen from './screens/ResultsScreen';
 import MessagesScreen from './screens/MessagesScreen';
@@ -30,52 +32,101 @@ import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScre
 import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
 import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
 
-function TabIcon({ icon, color, focused, label }: { icon: string; color: string; focused: boolean; label: string }) {
+type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
+interface LoggedInUser { role: UserRole; name: string; }
+const Tab = createBottomTabNavigator();
+
+// ─── Floating Pill Tab Bar ───
+function FloatingTabBar({ state, navigation, colors }: any) {
+  const { routes, index } = state;
   return (
-    <View style={tabStyles.iconWrap}>
-      {focused && <View style={tabStyles.activeIndicator} />}
-      <Text style={[tabStyles.icon, { color }]}>{icon}</Text>
+    <View style={[navStyles.outerWrap, { paddingBottom: Platform.OS === 'ios' ? 28 : 12 }]}>
+      <View style={[navStyles.pill, { backgroundColor: colors.bgTabBarFloating }, shadowStyle(colors, 'lg')]}>
+        {routes.map((route: any, i: number) => {
+          const focused = i === index;
+          const iconName = getTabIcon(route.name, focused);
+          return (
+            <TouchableOpacity
+              key={route.name}
+              style={navStyles.item}
+              onPress={() => navigation.navigate(route.name)}
+              activeOpacity={0.7}
+            >
+              <View style={[navStyles.iconWrap, focused && { backgroundColor: colors.navActiveBg }]}>
+                <Ionicons name={iconName} size={20} color={focused ? colors.navActiveText : colors.navInactive} />
+              </View>
+              <Text style={[navStyles.label, { color: focused ? colors.textPrimary : colors.navInactive, fontWeight: focused ? '700' : '500' }]}>
+                {route.name}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
-const tabStyles = StyleSheet.create({
-  iconWrap: { alignItems: 'center', justifyContent: 'center', minHeight: 32 },
-  activeIndicator: {
-    position: 'absolute',
-    top: -8,
-    width: 20,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: 'transparent',
+function getTabIcon(name: string, focused: boolean): keyof typeof Ionicons.glyphMap {
+  const map: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
+    'Attendance': ['checkmark-circle-outline', 'checkmark-circle'],
+    'Exeats': ['document-text-outline', 'document-text'],
+    'Students': ['people-outline', 'people'],
+    'Student': ['person-outline', 'person'],
+    'Profile': ['settings-outline', 'settings'],
+    'Dashboard': ['grid-outline', 'grid'],
+    'Home': ['home-outline', 'home'],
+    'Alerts': ['notifications-outline', 'notifications'],
+    'Results': ['bar-chart-outline', 'bar-chart'],
+    'Messages': ['mail-outline', 'mail'],
+    'Actions': ['apps-outline', 'apps'],
+  };
+  const pair = map[name] || ['ellipse-outline', 'ellipse'];
+  return focused ? pair[1] : pair[0];
+}
+
+const navStyles = StyleSheet.create({
+  outerWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' },
+  pill: {
+    flexDirection: 'row',
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    marginHorizontal: SPACING.xl,
+    alignItems: 'center',
+    justifyContent: 'space-around',
   },
-  icon: { fontSize: 18, fontWeight: '400' },
+  item: { alignItems: 'center', flex: 1 },
+  iconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  label: { fontSize: 10, letterSpacing: 0.2 },
 });
 
-function getDotColor(status: string, colors: any) {
-  if (status === 'present') return colors.green;
-  if (status === 'late') return colors.amber;
-  if (status === 'absent') return colors.red;
-  if (status === 'today') return colors.textPrimary;
-  return colors.border;
+// ─── Themed Tab Navigator (uses custom floating bar) ───
+function ThemedTabNavigator({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <NavigationContainer>
+      <Tab.Navigator
+        tabBar={(props) => <FloatingTabBar {...props} colors={colors} />}
+        screenOptions={{ headerShown: false }}
+      >
+        {children}
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
 }
 
-function getDotLabel(status: string) {
-  if (status === 'present') return '✓';
-  if (status === 'late') return 'L';
-  if (status === 'absent') return 'A';
-  if (status === 'today') return '•';
-  return '–';
+// ─── Themed Screen wrapper ───
+function ThemedScreen({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: colors.bgApp }}>{children}<StatusBar style={colors.statusBar} /></View>;
 }
 
-interface ChildData { id: number; firstName: string; lastName: string; className: string; }
-interface AttendanceEntry { scannedAt: string; status: string; gate: string; }
-
+// ─── Parent HomeScreen (inline) ───
 function HomeScreen() {
   const { colors } = useTheme();
-  const [children, setChildren] = useState<ChildData[]>([]);
+  const [children, setChildren] = useState<any[]>([]);
   const [selectedChild, setSelectedChild] = useState<number>(0);
-  const [childAttendance, setChildAttendance] = useState<AttendanceEntry[]>([]);
+  const [childAttendance, setChildAttendance] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -87,7 +138,7 @@ function HomeScreen() {
         if (parentData?.parentId) await SecureStore.setItemAsync('parent_id', String(parentData.parentId));
         setChildren(kids);
         if (kids.length > 0) setSelectedChild(kids[0].id);
-      } catch (e) { console.warn('Failed to load children:', e); }
+      } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
   }, []);
@@ -98,11 +149,13 @@ function HomeScreen() {
       try {
         const res = await attendanceApi.get(`/api/attendance/student/${selectedChild}`);
         setChildAttendance(res.data);
-      } catch (e) { console.warn('Failed to load attendance:', e); }
+      } catch (e) { console.warn('Failed:', e); }
     })();
   }, [selectedChild]);
 
   const latestEvent = childAttendance.length > 0 ? childAttendance[0] : null;
+  const selectedChildData = children.find(c => c.id === selectedChild);
+
   const weekStatuses = (() => {
     const statuses: string[] = [];
     const now = new Date();
@@ -116,42 +169,45 @@ function HomeScreen() {
         if (s === 'LATE') statuses.push('late');
         else if (s === 'ABSENT') statuses.push('absent');
         else statuses.push('present');
-      } else if (d.toDateString() === now.toDateString()) {
-        statuses.push('today');
-      } else {
-        statuses.push('absent');
-      }
+      } else if (d.toDateString() === now.toDateString()) statuses.push('today');
+      else statuses.push('absent');
     }
     return statuses;
   })();
-  const selectedChildData = children.find(c => c.id === selectedChild);
-  const s = screenStyles(colors);
 
-  if (loading) {
-    return <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}><ActivityIndicator size="large" color={colors.green} /></View>;
-  }
+  const getStatusColor = (status: string) => {
+    if (status === 'present') return colors.green;
+    if (status === 'late') return colors.amber;
+    if (status === 'absent') return colors.red;
+    if (status === 'today') return colors.textPrimary;
+    return colors.borderCard;
+  };
+
+  if (loading) return <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.dark} /></View>;
 
   return (
-    <View style={s.root}>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <StatusBar style={colors.statusBar} />
-      <View style={s.header}>
-        <View style={s.headerTop}>
-          <View style={s.logoRow}>
-            <View style={s.logoMark}><Text style={s.logoIcon}>B</Text></View>
-            <Text style={s.logoText}>BuzzApp</Text>
+      {/* Header */}
+      <View style={[hs.header, { backgroundColor: colors.bgHeader }]}>
+        <View style={hs.headerRow}>
+          <View>
+            <Text style={[hs.greeting, { color: colors.textInverse }]}>{getGreeting()}</Text>
+            <Text style={hs.sub}>Parent Dashboard</Text>
           </View>
+          <TouchableOpacity style={[hs.bell, { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
+            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
-        <Text style={s.greeting}>Good morning</Text>
-        <Text style={s.greetingSub}>Parent Dashboard</Text>
         {children.length > 0 && (
-          <View style={s.childSwitcher}>
+          <View style={hs.childRow}>
             {children.map((child) => (
               <TouchableOpacity
                 key={child.id}
-                style={[s.childTab, selectedChild === child.id && s.childTabActive]}
+                style={[hs.childPill, selectedChild === child.id && { backgroundColor: colors.green }]}
                 onPress={() => setSelectedChild(child.id)}
               >
-                <Text style={selectedChild === child.id ? s.childTabActiveText : s.childTabText}>
+                <Text style={{ fontSize: 12, color: selectedChild === child.id ? '#FFFFFF' : '#AAAAAA', fontWeight: '600' }}>
                   {child.firstName} · {child.className}
                 </Text>
               </TouchableOpacity>
@@ -159,96 +215,95 @@ function HomeScreen() {
           </View>
         )}
       </View>
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
+
+      <ScrollView style={{ flex: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.lg }} showsVerticalScrollIndicator={false}>
+        {/* Latest event */}
         {latestEvent && (
-          <View style={s.notifCard}>
-            <View style={[s.notifIcon, { backgroundColor: colors.greenLight }]}>
-              <Text style={s.notifIconText}>🚶</Text>
+          <View style={[hs.notifCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
+            <View style={[hs.notifIcon, { backgroundColor: ACCENT.green.tint }]}>
+              <Ionicons name="walk-outline" size={22} color={ACCENT.green.color} />
             </View>
-            <View style={s.notifBody}>
-              <Text style={s.notifTitle}>{selectedChildData?.firstName} arrived at school</Text>
-              <Text style={s.notifSub}>{latestEvent.gate} · {new Date(latestEvent.scannedAt).toLocaleTimeString()}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{selectedChildData?.firstName} arrived</Text>
+              <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{latestEvent.gate} · {new Date(latestEvent.scannedAt).toLocaleTimeString()}</Text>
             </View>
           </View>
         )}
-        <View style={s.statsRow}>
-          <View style={s.statCard}>
-            <Text style={s.statLabel}>CHILDREN</Text>
-            <Text style={s.statVal}>{children.length}</Text>
-            <Text style={s.statSub}>Linked to your account</Text>
+
+        {/* Stats */}
+        <View style={{ flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.lg }}>
+          <View style={[hs.statCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
+            <Ionicons name="people-outline" size={18} color={ACCENT.blue.color} />
+            <Text style={[hs.statVal, { color: colors.textPrimary }]}>{children.length}</Text>
+            <Text style={[hs.statLabel, { color: colors.textSecondary }]}>Children</Text>
           </View>
-          <View style={s.statCard}>
-            <Text style={s.statLabel}>SCANS TODAY</Text>
-            <Text style={s.statVal}>{childAttendance.length}</Text>
-            <Text style={s.statSub}>For {selectedChildData?.firstName || '—'}</Text>
+          <View style={[hs.statCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
+            <Ionicons name="scan-outline" size={18} color={ACCENT.green.color} />
+            <Text style={[hs.statVal, { color: colors.textPrimary }]}>{childAttendance.length}</Text>
+            <Text style={[hs.statLabel, { color: colors.textSecondary }]}>Scans Today</Text>
           </View>
         </View>
-        <View style={s.calCard}>
-          <Text style={s.calTitle}>THIS WEEK</Text>
-          <View style={s.calRow}>
+
+        {/* Week calendar */}
+        <View style={[hs.calCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
+          <Text style={[hs.calTitle, { color: colors.textSecondary }]}>THIS WEEK</Text>
+          <View style={hs.calRow}>
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => {
               const status = i < 5 ? weekStatuses[i] : 'empty';
               return (
-                <View key={day} style={s.calDay}>
-                  <Text style={s.calDayLabel}>{day}</Text>
-                  <View style={[s.calDot, { backgroundColor: getDotColor(status, colors) }]}>
-                    <Text style={s.calDotText}>{getDotLabel(status)}</Text>
+                <View key={day} style={hs.calDay}>
+                  <Text style={[hs.calDayLabel, { color: colors.textMuted }]}>{day}</Text>
+                  <View style={[hs.calDot, { backgroundColor: getStatusColor(status) }]}>
+                    <Text style={hs.calDotText}>{status === 'present' ? '✓' : status === 'late' ? 'L' : status === 'absent' ? 'A' : status === 'today' ? '•' : '–'}</Text>
                   </View>
                 </View>
               );
             })}
           </View>
         </View>
-        <View style={{ height: 30 }} />
+        <View style={{ height: 100 }} />
       </ScrollView>
     </View>
   );
 }
 
-type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
-interface LoggedInUser { role: UserRole; name: string; }
-const Tab = createBottomTabNavigator();
-
-function ThemedTabNavigator({ children, colors }: { children: React.ReactNode; colors: any }) {
-  return (
-    <NavigationContainer>
-      <Tab.Navigator
-        screenOptions={{
-          headerShown: false,
-          tabBarStyle: {
-            backgroundColor: colors.tabBarBg,
-            borderTopWidth: 1,
-            borderTopColor: colors.tabBarBorder,
-            paddingBottom: Platform.OS === 'ios' ? 24 : 10,
-            paddingTop: 8,
-            height: Platform.OS === 'ios' ? 88 : 65,
-            elevation: 8,
-            shadowColor: colors.shadow,
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: 0.08,
-            shadowRadius: 8,
-          },
-          tabBarActiveTintColor: colors.tabActive,
-          tabBarInactiveTintColor: colors.tabInactive,
-          tabBarLabelStyle: { fontSize: 10, fontWeight: '600' as const, marginTop: 2 },
-        }}
-      >
-        {children}
-      </Tab.Navigator>
-    </NavigationContainer>
-  );
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
-function ThemedScreen({ children }: { children: React.ReactNode }) {
-  const { colors } = useTheme();
-  return <View style={{ flex: 1, backgroundColor: colors.background }}>{children}<StatusBar style={colors.statusBar} /></View>;
-}
+const hs = StyleSheet.create({
+  header: { paddingTop: 56, paddingBottom: SPACING.xl, paddingHorizontal: SPACING.xl, borderBottomLeftRadius: RADIUS.xxl, borderBottomRightRadius: RADIUS.xxl },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: SPACING.lg },
+  greeting: { fontSize: FONT.xxl, fontWeight: '700', letterSpacing: -0.5 },
+  sub: { fontSize: FONT.sm, color: '#888888', marginTop: 2 },
+  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  childRow: { flexDirection: 'row', gap: SPACING.sm, flexWrap: 'wrap' },
+  childPill: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: RADIUS.pill, backgroundColor: 'rgba(255,255,255,0.08)' },
+  notifCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg, borderRadius: RADIUS.xxl, borderWidth: 1, marginBottom: SPACING.lg },
+  notifIcon: { width: 44, height: 44, borderRadius: RADIUS.lg, alignItems: 'center', justifyContent: 'center' },
+  statCard: { flex: 1, padding: SPACING.xl, borderRadius: RADIUS.xxl, borderWidth: 1, alignItems: 'flex-start', gap: SPACING.sm },
+  statVal: { fontSize: 32, fontWeight: '700', letterSpacing: -1 },
+  statLabel: { fontSize: FONT.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
+  calCard: { padding: SPACING.xl, borderRadius: RADIUS.xxl, borderWidth: 1, marginBottom: SPACING.lg },
+  calTitle: { fontSize: FONT.xs, fontWeight: '700', letterSpacing: 0.6, marginBottom: SPACING.lg },
+  calRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  calDay: { alignItems: 'center', gap: 6 },
+  calDayLabel: { fontSize: FONT.xs },
+  calDot: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  calDotText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+});
 
+// ─── Main App ───
 export default function App() {
   return (
-    <ThemeProvider>
-      <AppInner />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AppInner />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -269,13 +324,8 @@ function AppInner() {
   const handleLogin = useCallback((role: UserRole, name: string) => setUser({ role, name }), []);
 
   const handleLogout = useCallback(async () => {
-    await SecureStore.deleteItemAsync('jwt_token');
-    await SecureStore.deleteItemAsync('user_role');
-    await SecureStore.deleteItemAsync('user_id');
-    await SecureStore.deleteItemAsync('user_school_id');
-    await SecureStore.deleteItemAsync('user_email');
-    await SecureStore.deleteItemAsync('user_username');
-    await SecureStore.deleteItemAsync('parent_id');
+    const keys = ['jwt_token', 'user_role', 'user_id', 'user_school_id', 'user_email', 'user_username', 'parent_id'];
+    for (const key of keys) await SecureStore.deleteItemAsync(key);
     setUser(null);
     setAuthScreen('login');
   }, []);
@@ -293,110 +343,44 @@ function AppInner() {
 
   if (user.role === 'GATE_ATTENDANT') return <ThemedScreen><GateScanScreen onLogout={handleLogout} /></ThemedScreen>;
 
-  const iconColor = (focused: boolean) => focused ? colors.tabActive : colors.tabInactive;
+  if (user.role === 'TEACHER') return (
+    <ThemedTabNavigator>
+      <Tab.Screen name="Attendance" component={TeacherHomeScreen} />
+      <Tab.Screen name="Exeats" component={TeacherExeatScreen} />
+      <Tab.Screen name="Student" component={TeacherStudentProfileScreen} />
+      <Tab.Screen name="Profile">{() => <TeacherProfileScreen onLogout={handleLogout} />}</Tab.Screen>
+    </ThemedTabNavigator>
+  );
 
-  if (user.role === 'TEACHER') {
-    return (
-      <ThemedTabNavigator colors={colors}>
-        <Tab.Screen name="Attendance" component={TeacherHomeScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="✓" color={iconColor(focused)} focused={focused} label="Attendance" /> }} />
-        <Tab.Screen name="Exeats" component={TeacherExeatScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="📋" color={iconColor(focused)} focused={focused} label="Exeats" /> }} />
-        <Tab.Screen name="Students" component={TeacherStudentProfileScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="👤" color={iconColor(focused)} focused={focused} label="Students" /> }} />
-        <Tab.Screen name="Profile" options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="⚙" color={iconColor(focused)} focused={focused} label="Profile" /> }}>
-          {() => <TeacherProfileScreen onLogout={handleLogout} />}
-        </Tab.Screen>
-      </ThemedTabNavigator>
-    );
-  }
+  if (user.role === 'STUDENT') return (
+    <ThemedTabNavigator>
+      <Tab.Screen name="Home" component={StudentDashboardScreen} />
+      <Tab.Screen name="Exeat" component={StudentExeatScreen} />
+      <Tab.Screen name="Profile">{() => <StudentProfileScreen onLogout={handleLogout} />}</Tab.Screen>
+    </ThemedTabNavigator>
+  );
 
-  if (user.role === 'STUDENT') {
-    return (
-      <ThemedTabNavigator colors={colors}>
-        <Tab.Screen name="Home" component={StudentDashboardScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="📊" color={iconColor(focused)} focused={focused} label="Home" /> }} />
-        <Tab.Screen name="Exeat" component={StudentExeatScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="📋" color={iconColor(focused)} focused={focused} label="Exeat" /> }} />
-        <Tab.Screen name="Profile" options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="👤" color={iconColor(focused)} focused={focused} label="Profile" /> }}>
-          {() => <StudentProfileScreen onLogout={handleLogout} />}
-        </Tab.Screen>
-      </ThemedTabNavigator>
-    );
-  }
-
-  if (user.role === 'ADMIN') {
-    return (
-      <ThemedTabNavigator colors={colors}>
-        <Tab.Screen name="Dashboard" component={AdminDashboardScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="📊" color={iconColor(focused)} focused={focused} label="Dashboard" /> }} />
-        <Tab.Screen name="Students" component={AdminStudentsScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="👥" color={iconColor(focused)} focused={focused} label="Students" /> }} />
-        <Tab.Screen name="Actions" component={AdminActionsScreen}
-          options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="⚡" color={iconColor(focused)} focused={focused} label="Actions" /> }} />
-        <Tab.Screen name="Profile" options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="⚙" color={iconColor(focused)} focused={focused} label="Profile" /> }}>
-          {() => <AdminProfileScreen onLogout={handleLogout} />}
-        </Tab.Screen>
-        <Tab.Screen name="RegisterStudent" component={AdminRegisterStudentScreen} options={{ tabBarButton: () => null }} />
-        <Tab.Screen name="RegisterParent" component={AdminRegisterParentScreen} options={{ tabBarButton: () => null }} />
-        <Tab.Screen name="RegisterTeacher" component={AdminRegisterTeacherScreen} options={{ tabBarButton: () => null }} />
-        <Tab.Screen name="AssignClass" component={AdminAssignTeacherScreen} options={{ tabBarButton: () => null }} />
-      </ThemedTabNavigator>
-    );
-  }
+  if (user.role === 'ADMIN') return (
+    <ThemedTabNavigator>
+      <Tab.Screen name="Dashboard" component={AdminDashboardScreen} />
+      <Tab.Screen name="Students" component={AdminStudentsScreen} />
+      <Tab.Screen name="Actions" component={AdminActionsScreen} />
+      <Tab.Screen name="Profile">{() => <AdminProfileScreen onLogout={handleLogout} />}</Tab.Screen>
+      <Tab.Screen name="RegisterStudent" component={AdminRegisterStudentScreen} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="RegisterParent" component={AdminRegisterParentScreen} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="RegisterTeacher" component={AdminRegisterTeacherScreen} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="AssignClass" component={AdminAssignTeacherScreen} options={{ tabBarButton: () => null }} />
+    </ThemedTabNavigator>
+  );
 
   // PARENT
   return (
-    <ThemedTabNavigator colors={colors}>
-      <Tab.Screen name="Home" component={HomeScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="🏠" color={iconColor(focused)} focused={focused} label="Home" /> }} />
-      <Tab.Screen name="Alerts" component={NotificationsScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="🔔" color={iconColor(focused)} focused={focused} label="Alerts" /> }} />
-      <Tab.Screen name="Results" component={ResultsScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="📈" color={iconColor(focused)} focused={focused} label="Results" /> }} />
-      <Tab.Screen name="Messages" component={MessagesScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="✉" color={iconColor(focused)} focused={focused} label="Messages" /> }} />
-      <Tab.Screen name="Profile" options={{ tabBarIcon: ({ color, focused }) => <TabIcon icon="👤" color={iconColor(focused)} focused={focused} label="Profile" /> }}>
-        {() => <ProfileScreen onLogout={handleLogout} />}
-      </Tab.Screen>
+    <ThemedTabNavigator>
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Alerts" component={NotificationsScreen} />
+      <Tab.Screen name="Results" component={ResultsScreen} />
+      <Tab.Screen name="Messages" component={MessagesScreen} />
+      <Tab.Screen name="Profile">{() => <ProfileScreen onLogout={handleLogout} />}</Tab.Screen>
     </ThemedTabNavigator>
   );
-}
-
-function screenStyles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-    logoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    logoMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-    logoIcon: { fontSize: 14, color: '#fff' },
-    logoText: { fontSize: 16, fontWeight: '600', color: colors.white },
-    greeting: { fontSize: 18, fontWeight: '600', color: colors.white, marginBottom: 2 },
-    greetingSub: { fontSize: 12, color: '#888', marginBottom: 12 },
-    childSwitcher: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-    childTab: { paddingVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)' },
-    childTabActive: { backgroundColor: colors.green },
-    childTabText: { fontSize: 12, color: '#aaa', fontWeight: '500' },
-    childTabActiveText: { fontSize: 12, color: '#fff', fontWeight: '600' },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    notifCard: { backgroundColor: colors.card, borderRadius: 10, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
-    notifIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    notifIconText: { fontSize: 18 },
-    notifBody: { flex: 1 },
-    notifTitle: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-    notifSub: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-    statsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-    statCard: { flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 14, borderWidth: 1, borderColor: colors.border },
-    statLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600', letterSpacing: 0.5, marginBottom: 4 },
-    statVal: { fontSize: 26, fontWeight: '700', color: colors.textPrimary, letterSpacing: -1 },
-    statSub: { fontSize: 11, color: colors.textSecondary, marginBottom: 6 },
-    calCard: { backgroundColor: colors.card, borderRadius: 10, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
-    calTitle: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: 10 },
-    calRow: { flexDirection: 'row', justifyContent: 'space-between' },
-    calDay: { alignItems: 'center', gap: 4 },
-    calDayLabel: { fontSize: 10, color: colors.textSecondary },
-    calDot: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-    calDotText: { fontSize: 11, fontWeight: '700', color: '#fff' },
-  });
 }

@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
-  const s = styles(colors);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [className, setClassName] = useState('');
@@ -43,161 +43,118 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
 
   const themeLabel = mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark';
 
+  const menuItems = [
+    { icon: 'mail-outline' as const, title: 'Email', sub: email || '—', onPress: undefined },
+    { icon: 'person-outline' as const, title: 'Username', sub: username || '—', onPress: undefined },
+  ];
+
+  const settingsItems = [
+    { icon: 'color-palette-outline' as const, title: 'Theme', sub: `Currently: ${themeLabel}`, onPress: cycleTheme },
+    { icon: 'notifications-outline' as const, title: 'Notification Settings', sub: 'Manage alert preferences', onPress: undefined },
+    { icon: 'lock-closed-outline' as const, title: 'Change Password', sub: 'Update your password', onPress: undefined },
+    { icon: 'help-circle-outline' as const, title: 'Help & Support', sub: 'Contact school admin', onPress: undefined },
+    { icon: 'document-text-outline' as const, title: 'Terms & Privacy Policy', sub: 'Read our policies', onPress: undefined },
+  ];
+
   if (loading) {
     return (
-      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={colors.green} />
+      <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
   }
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <Text style={s.headerTitle}>Profile</Text>
-        <View style={s.avatarWrap}>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{initials || '?'}</Text>
-          </View>
-          <View style={s.avatarBadge}>
-            <Text style={s.avatarBadgeText}>✓</Text>
-          </View>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+        <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+          <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Profile</Text>
         </View>
-        <Text style={s.teacherName}>{name}</Text>
-        <Text style={s.teacherRole}>Teacher · {email}</Text>
-        <View style={s.statsRow}>
-          <View style={s.statItem}>
-            <Text style={s.statVal}>{studentCount || '—'}</Text>
-            <Text style={s.statLabel}>Students</Text>
-          </View>
-          <View style={s.statDivider} />
-          <View style={s.statItem}>
-            <Text style={s.statVal}>{className || '—'}</Text>
-            <Text style={s.statLabel}>My Class</Text>
-          </View>
-          <View style={s.statDivider} />
-          <View style={s.statItem}>
-            <Text style={s.statVal}>{studentCount > 0 ? '✓' : '—'}</Text>
-            <Text style={s.statLabel}>Avg Attend.</Text>
-          </View>
-        </View>
-      </View>
 
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
-        <Text style={s.sectionLabel}>ACCOUNT</Text>
-        <View style={s.card}>
-          <View style={s.cardRow}>
-<Text style={s.cardIcon}>✉</Text>
-              <View style={s.cardBody}>
-                <Text style={s.cardLabel}>Email</Text>
-              <Text style={s.cardVal}>{email || '—'}</Text>
+        <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.xl }}>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, alignItems: 'center', ...shadowStyle(colors, 'md') }}>
+            <View style={{ position: 'relative', marginBottom: SPACING.lg }}>
+              <View style={{ width: 80, height: 80, borderRadius: RADIUS.xxl, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: FONT.xxl, fontWeight: '700', color: ACCENT.green.color }}>{initials || '?'}</Text>
+              </View>
+              <View style={{ position: 'absolute', bottom: -2, right: -2, width: 26, height: 26, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.color, borderWidth: 3, borderColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+              </View>
             </View>
-          </View>
-          <View style={s.cardDivider} />
-          <View style={s.cardRow}>
-<Text style={s.cardIcon}>◎</Text>
-              <View style={s.cardBody}>
-                <Text style={s.cardLabel}>Username</Text>
-              <Text style={s.cardVal}>{username || '—'}</Text>
+            <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 }}>{name}</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginBottom: SPACING.xl }}>{email}</Text>
+
+            <View style={{ flexDirection: 'row', width: '100%', gap: SPACING.sm }}>
+              {[
+                { val: studentCount || '—', label: 'Students', bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'people-outline' as const },
+                { val: className || '—', label: 'My Class', bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'school-outline' as const },
+              ].map((stat, i) => (
+                <View key={i} style={{ flex: 1, backgroundColor: stat.bg, borderRadius: RADIUS.lg, padding: SPACING.md, alignItems: 'center' }}>
+                  <Ionicons name={stat.icon} size={18} color={stat.color} style={{ marginBottom: 6 }} />
+                  <Text style={{ fontSize: FONT.md, fontWeight: '700', color: stat.color }}>{stat.val}</Text>
+                  <Text style={{ fontSize: FONT.xs, color: stat.color, opacity: 0.8, marginTop: 2 }}>{stat.label}</Text>
+                </View>
+              ))}
             </View>
           </View>
         </View>
 
-        <Text style={s.sectionLabel}>SETTINGS</Text>
-        <View style={s.card}>
-          <TouchableOpacity style={s.menuRow} onPress={cycleTheme}>
-            <Text style={s.menuIcon}>◐</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Theme</Text>
-              <Text style={s.menuSub}>Currently: {themeLabel}</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow}>
-            <Text style={s.menuIcon}>!</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Notification Settings</Text>
-              <Text style={s.menuSub}>Manage alert preferences</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow}>
-            <Text style={s.menuIcon}>#</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Change Password</Text>
-              <Text style={s.menuSub}>Update your password</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow}>
-            <Text style={s.menuIcon}>?</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Help & Support</Text>
-              <Text style={s.menuSub}>Contact school admin</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow}>
-            <Text style={s.menuIcon}>≡</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Terms & Privacy Policy</Text>
-              <Text style={s.menuSub}>Read our policies</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>ACCOUNT</Text>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            {menuItems.map((item, i) => (
+              <View key={i}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
+                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.4 }}>{item.title}</Text>
+                    <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary, marginTop: 2 }}>{item.sub}</Text>
+                  </View>
+                </View>
+                {i < menuItems.length - 1 && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />}
+              </View>
+            ))}
+          </View>
         </View>
 
-        <TouchableOpacity style={s.logoutBtn} onPress={onLogout}>
-          <Text style={s.logoutIcon}>✕</Text>
-          <Text style={s.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>SETTINGS</Text>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            {settingsItems.map((item, i) => (
+              <View key={i}>
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}
+                  onPress={item.onPress}
+                  disabled={!item.onPress}
+                >
+                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary }}>{item.title}</Text>
+                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{item.sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+                {i < settingsItems.length - 1 && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />}
+              </View>
+            ))}
+          </View>
+        </View>
 
-        <Text style={s.version}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
-        <View style={{ height: 30 }} />
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <TouchableOpacity
+            style={{ height: 52, borderRadius: RADIUS.md, backgroundColor: ACCENT.red.tint, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginBottom: SPACING.lg }}
+            onPress={onLogout}
+          >
+            <Ionicons name="log-out-outline" size={18} color={ACCENT.red.color} />
+            <Text style={{ fontSize: FONT.md, fontWeight: '600', color: ACCENT.red.color }}>Log Out</Text>
+          </TouchableOpacity>
+          <Text style={{ fontSize: FONT.xs, color: colors.textMuted, textAlign: 'center', marginBottom: SPACING.lg }}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
+        </View>
       </ScrollView>
     </View>
   );
-}
-
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 20, paddingHorizontal: 18, alignItems: 'center' },
-    headerTitle: { fontSize: 16, fontWeight: '600', color: colors.textSecondary, alignSelf: 'flex-start', marginBottom: 16 },
-    avatarWrap: { position: 'relative', marginBottom: 12 },
-    avatar: { width: 72, height: 72, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 24, fontWeight: '700', color: colors.white },
-    avatarBadge: { position: 'absolute', bottom: 0, right: 0, width: 22, height: 22, borderRadius: 8, backgroundColor: colors.green, borderWidth: 2, borderColor: colors.headerBg, alignItems: 'center', justifyContent: 'center' },
-    avatarBadgeText: { fontSize: 10, color: colors.white, fontWeight: '700' },
-    teacherName: { fontSize: 18, fontWeight: '700', color: colors.white, marginBottom: 4 },
-    teacherRole: { fontSize: 12, color: colors.textSecondary, marginBottom: 16 },
-    statsRow: { flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 12, padding: 14, width: '100%' },
-    statItem: { flex: 1, alignItems: 'center' },
-    statVal: { fontSize: 16, fontWeight: '700', color: colors.white },
-    statLabel: { fontSize: 10, color: colors.textSecondary, marginTop: 2 },
-    statDivider: { width: 0.5, backgroundColor: colors.border, marginHorizontal: 8 },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    sectionLabel: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
-    card: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 20, overflow: 'hidden' },
-    cardRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    cardIcon: { fontSize: 20 },
-    cardBody: { flex: 1 },
-    cardLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
-    cardVal: { fontSize: 13, fontWeight: '500', color: colors.textPrimary, marginTop: 2 },
-    cardDivider: { height: 1, backgroundColor: colors.border, marginHorizontal: 14 },
-    menuRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    menuIcon: { fontSize: 20 },
-    menuBody: { flex: 1 },
-    menuTitle: { fontSize: 13, fontWeight: '500', color: colors.textPrimary },
-    menuSub: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
-    menuArrow: { fontSize: 20, color: colors.textSecondary },
-    logoutBtn: { backgroundColor: colors.redLight, borderRadius: 6, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 },
-    logoutIcon: { fontSize: 18 },
-    logoutText: { fontSize: 14, fontWeight: '600', color: colors.red },
-    version: { fontSize: 11, color: colors.textSecondary, textAlign: 'center', marginBottom: 8 },
-  });
 }

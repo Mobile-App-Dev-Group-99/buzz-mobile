@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../src/services/api';
-import { useTheme } from '../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
@@ -28,233 +29,178 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const parentName = parent ? `${parent.firstName || ''} ${parent.lastName || ''}`.trim() : 'Parent';
   const initials = parentName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
 
-  const s = styles(colors);
+  const accountItems = [
+    { icon: 'mail-outline' as const, title: 'Email', value: email || '—' },
+    { icon: 'person-outline' as const, title: 'Name', value: parentName },
+  ];
+
+  const settingsItems = [
+    { icon: 'notifications-outline' as const, title: 'Notification Settings', sub: 'Manage your alert preferences', onPress: () => Alert.alert('Notification Settings', 'Manage which alerts you receive for your children\u2019s attendance, exeats, and absences.') },
+    { icon: 'lock-closed-outline' as const, title: 'Change Password', sub: 'Update your account password', onPress: () => Alert.alert('Change Password', 'Please contact your school administrator to change your password.') },
+    { icon: 'chatbubble-outline' as const, title: 'SMS Fallback', sub: 'Enable SMS alerts for no internet', onPress: () => Alert.alert('SMS Fallback', 'SMS alerts for parents without internet will be available in a future update.') },
+    { icon: 'language-outline' as const, title: 'Language', sub: 'English', onPress: () => Alert.alert('Language', 'English\n\nAdditional languages will be supported in a future update.') },
+    { icon: 'help-circle-outline' as const, title: 'Help & Support', sub: 'Contact your school admin', onPress: () => Alert.alert('Help & Support', 'BuzzApp v1.5\nGroup 99 · CodeQuest 2026\n\nFor support, contact your school administrator.') },
+    { icon: 'document-text-outline' as const, title: 'Terms & Privacy Policy', sub: 'Read our policies', onPress: () => Alert.alert('Terms & Privacy Policy', 'By using BuzzApp, your data is handled in accordance with FERPA and local data protection regulations.\n\nFull policy coming soon.') },
+  ];
 
   if (loading) {
     return (
-      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={colors.green} />
+      <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
   }
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <Text style={s.headerTitle}>Profile</Text>
-        <View style={s.avatarWrap}>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{initials || '?'}</Text>
-          </View>
-          <View style={s.avatarBadge}>
-            <Text style={s.avatarBadgeText}>✓</Text>
-          </View>
-        </View>
-        <Text style={s.parentName}>{parentName}</Text>
-        <Text style={s.parentSchool}>{email}</Text>
-        <View style={s.infoRow}>
-          <View style={s.infoItem}>
-            <Text style={s.infoVal}>{children.length}</Text>
-            <Text style={s.infoLabel}>Children</Text>
-          </View>
-          <View style={s.infoDivider} />
-          <View style={s.infoItem}>
-            <Text style={s.infoVal}>{children.length > 0 ? '—' : '—'}</Text>
-            <Text style={s.infoLabel}>Avg Attendance</Text>
-          </View>
-          <View style={s.infoDivider} />
-          <View style={s.infoItem}>
-            <Text style={s.infoVal}>—</Text>
-            <Text style={s.infoLabel}>Day Streak</Text>
-          </View>
-        </View>
-      </View>
-
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
-        <Text style={s.sectionLabel}>ACCOUNT</Text>
-        <View style={s.card}>
-          <View style={s.cardRow}>
-            <Text style={s.cardIcon}>✉</Text>
-            <View style={s.cardBody}>
-              <Text style={s.cardLabel}>Email</Text>
-              <Text style={s.cardVal}>{email || '—'}</Text>
-            </View>
-          </View>
-          <View style={s.cardDivider} />
-          <View style={s.cardRow}>
-            <Text style={s.cardIcon}>◎</Text>
-            <View style={s.cardBody}>
-              <Text style={s.cardLabel}>Name</Text>
-              <Text style={s.cardVal}>{parentName}</Text>
-            </View>
-          </View>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+        <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+          <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Profile</Text>
         </View>
 
-        <Text style={s.sectionLabel}>MY CHILDREN</Text>
-        <View style={s.card}>
-          {children.length === 0 ? (
-            <View style={s.cardRow}>
-              <Text style={s.cardVal}>No children linked</Text>
-            </View>
-          ) : children.map((child: any, index: number) => (
-            <View key={child.id || index}>
-              <View style={s.childRow}>
-                <View style={s.childAvatar}>
-                  <Text style={s.childAvatarText}>
-                    {((child.firstName || 'S')[0] + (child.lastName || '')[0]).toUpperCase()}
-                  </Text>
-                </View>
-                <View style={s.childBody}>
-                  <Text style={s.childName}>{child.firstName} {child.lastName}</Text>
-                  <Text style={s.childClass}>{child.className || '—'}</Text>
-                </View>
+        <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.xl }}>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, alignItems: 'center', ...shadowStyle(colors, 'md') }}>
+            <View style={{ position: 'relative', marginBottom: SPACING.lg }}>
+              <View style={{ width: 80, height: 80, borderRadius: RADIUS.xxl, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: FONT.xxl, fontWeight: '700', color: ACCENT.green.color }}>{initials || '?'}</Text>
               </View>
-              {index < children.length - 1 && <View style={s.cardDivider} />}
+              <View style={{ position: 'absolute', bottom: -2, right: -2, width: 26, height: 26, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.color, borderWidth: 3, borderColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+              </View>
             </View>
-          ))}
-        </View>
+            <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 }}>{parentName}</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginBottom: SPACING.xl }}>{email}</Text>
 
-        <Text style={s.sectionLabel}>SETTINGS</Text>
-        <View style={s.card}>
-          <View style={s.themeRow}>
-            <Text style={s.themeIcon}>◐</Text>
-            <View style={s.themeBody}>
-              <Text style={s.themeTitle}>Appearance</Text>
-              <Text style={s.themeSub}>Current: {mode === 'system' ? 'System' : mode === 'dark' ? 'Dark' : 'Light'}</Text>
+            <View style={{ flexDirection: 'row', width: '100%', gap: SPACING.sm }}>
+              {[
+                { val: children.length, label: 'Children', bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'people-outline' as const },
+                { val: '—', label: 'Avg Attendance', bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'trending-up-outline' as const },
+              ].map((stat, i) => (
+                <View key={i} style={{ flex: 1, backgroundColor: stat.bg, borderRadius: RADIUS.lg, padding: SPACING.md, alignItems: 'center' }}>
+                  <Ionicons name={stat.icon} size={18} color={stat.color} style={{ marginBottom: 6 }} />
+                  <Text style={{ fontSize: FONT.md, fontWeight: '700', color: stat.color }}>{stat.val}</Text>
+                  <Text style={{ fontSize: FONT.xs, color: stat.color, opacity: 0.8, marginTop: 2 }}>{stat.label}</Text>
+                </View>
+              ))}
             </View>
           </View>
-          <View style={s.themeOptions}>
-            {(['light', 'system', 'dark'] as const).map((m) => (
-              <TouchableOpacity
-                key={m}
-                style={[s.themeOption, mode === m && s.themeOptionActive]}
-                onPress={() => setMode(m)}
-              >
-                <Text style={[s.themeOptionText, mode === m && s.themeOptionTextActive]}>
-                  {m === 'light' ? 'Light' : m === 'dark' ? 'Dark' : 'System'}
-                </Text>
-              </TouchableOpacity>
+        </View>
+
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>ACCOUNT</Text>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            {accountItems.map((item, i) => (
+              <View key={i}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
+                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.4 }}>{item.title}</Text>
+                    <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary, marginTop: 2 }}>{item.value}</Text>
+                  </View>
+                </View>
+                {i < accountItems.length - 1 && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />}
+              </View>
             ))}
           </View>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow} onPress={() => Alert.alert('Notification Settings', 'Manage which alerts you receive for your children\u2019s attendance, exeats, and absences.')}>
-            <Text style={s.menuIcon}>!</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Notification Settings</Text>
-              <Text style={s.menuSub}>Manage your alert preferences</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow} onPress={() => Alert.alert('Change Password', 'Please contact your school administrator to change your password.')}>
-            <Text style={s.menuIcon}>#</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Change Password</Text>
-              <Text style={s.menuSub}>Update your account password</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow} onPress={() => Alert.alert('SMS Fallback', 'SMS alerts for parents without internet will be available in a future update.')}>
-            <Text style={s.menuIcon}>→</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>SMS Fallback</Text>
-              <Text style={s.menuSub}>Enable SMS alerts for no internet</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow} onPress={() => Alert.alert('Language', 'English\n\nAdditional languages will be supported in a future update.')}>
-            <Text style={s.menuIcon}>≡</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Language</Text>
-              <Text style={s.menuSub}>English</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow} onPress={() => Alert.alert('Help & Support', 'BuzzApp v1.5\nGroup 99 · CodeQuest 2026\n\nFor support, contact your school administrator.')}>
-            <Text style={s.menuIcon}>?</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Help & Support</Text>
-              <Text style={s.menuSub}>Contact your school admin</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
-          <View style={s.cardDivider} />
-          <TouchableOpacity style={s.menuRow} onPress={() => Alert.alert('Terms & Privacy Policy', 'By using BuzzApp, your data is handled in accordance with FERPA and local data protection regulations.\n\nFull policy coming soon.')}>
-            <Text style={s.menuIcon}>≡</Text>
-            <View style={s.menuBody}>
-              <Text style={s.menuTitle}>Terms & Privacy Policy</Text>
-              <Text style={s.menuSub}>Read our policies</Text>
-            </View>
-            <Text style={s.menuArrow}>›</Text>
-          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={s.logoutBtn} onPress={onLogout}>
-          <Text style={s.logoutIcon}>✕</Text>
-          <Text style={s.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>MY CHILDREN</Text>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            {children.length === 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
+                <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="person-outline" size={18} color={colors.textMuted} />
+                </View>
+                <Text style={{ fontSize: FONT.sm, color: colors.textSecondary }}>No children linked</Text>
+              </View>
+            ) : children.map((child: any, index: number) => {
+              const isLast = index >= children.length - 1;
+              const childInitials = `${((child.firstName || 'S')[0] + (child.lastName || '')[0]).toUpperCase()}`;
+              return (
+                <View key={child.id || index}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
+                    <View style={{ width: 42, height: 42, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: FONT.sm, fontWeight: '700', color: ACCENT.green.color }}>{childInitials}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{child.firstName} {child.lastName}</Text>
+                      <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{child.className || '—'}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                  </View>
+                  {!isLast && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 72 }} />}
+                </View>
+              );
+            })}
+          </View>
+        </View>
 
-        <Text style={s.version}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
-        <View style={{ height: 30 }} />
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>SETTINGS</Text>
+          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            <View style={{ padding: SPACING.xl, gap: SPACING.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="color-palette-outline" size={18} color={colors.textSecondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary }}>Appearance</Text>
+                  <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>Current: {mode === 'system' ? 'System' : mode === 'dark' ? 'Dark' : 'Light'}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+                {(['light', 'system', 'dark'] as const).map((m) => {
+                  const isActive = mode === m;
+                  return (
+                    <TouchableOpacity
+                      key={m}
+                      style={{ flex: 1, paddingVertical: SPACING.sm, borderRadius: RADIUS.sm, borderWidth: 1.5, borderColor: isActive ? colors.dark : colors.borderCard, alignItems: 'center', backgroundColor: isActive ? colors.dark : colors.bgInput }}
+                      onPress={() => setMode(m)}
+                    >
+                      <Text style={{ fontSize: FONT.sm, fontWeight: isActive ? '600' : '500', color: isActive ? '#FFFFFF' : colors.textSecondary }}>
+                        {m === 'light' ? 'Light' : m === 'dark' ? 'Dark' : 'System'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {settingsItems.map((item, i) => (
+              <View key={i}>
+                <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}
+                  onPress={item.onPress}
+                >
+                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary }}>{item.title}</Text>
+                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{item.sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={{ paddingHorizontal: SPACING.xl }}>
+          <TouchableOpacity
+            style={{ height: 52, borderRadius: RADIUS.md, backgroundColor: ACCENT.red.tint, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginBottom: SPACING.lg }}
+            onPress={onLogout}
+          >
+            <Ionicons name="log-out-outline" size={18} color={ACCENT.red.color} />
+            <Text style={{ fontSize: FONT.md, fontWeight: '600', color: ACCENT.red.color }}>Log Out</Text>
+          </TouchableOpacity>
+          <Text style={{ fontSize: FONT.xs, color: colors.textMuted, textAlign: 'center', marginBottom: SPACING.lg }}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
+        </View>
       </ScrollView>
     </View>
   );
-}
-
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 20, paddingHorizontal: 18, alignItems: 'center' },
-    headerTitle: { fontSize: 16, fontWeight: '600', color: colors.textSecondary, alignSelf: 'flex-start', marginBottom: 16 },
-    avatarWrap: { position: 'relative', marginBottom: 12 },
-    avatar: { width: 72, height: 72, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 24, fontWeight: '700', color: colors.white },
-    avatarBadge: { position: 'absolute', bottom: 0, right: 0, width: 22, height: 22, borderRadius: 8, backgroundColor: colors.green, borderWidth: 2, borderColor: colors.headerBg, alignItems: 'center', justifyContent: 'center' },
-    avatarBadgeText: { fontSize: 10, color: colors.white, fontWeight: '700' },
-    parentName: { fontSize: 18, fontWeight: '700', color: colors.white, marginBottom: 4 },
-    parentSchool: { fontSize: 12, color: colors.textSecondary, marginBottom: 16 },
-    infoRow: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, width: '100%' },
-    infoItem: { flex: 1, alignItems: 'center' },
-    infoVal: { fontSize: 18, fontWeight: '700', color: colors.white },
-    infoLabel: { fontSize: 10, color: colors.textSecondary, marginTop: 2 },
-    infoDivider: { width: 0.5, backgroundColor: 'rgba(255,255,255,0.1)', marginHorizontal: 8 },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    sectionLabel: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
-    card: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 20, overflow: 'hidden' },
-    cardRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    cardIcon: { fontSize: 20 },
-    cardBody: { flex: 1 },
-    cardLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
-    cardVal: { fontSize: 13, fontWeight: '500', color: colors.textPrimary, marginTop: 2 },
-    cardDivider: { height: 1, backgroundColor: colors.border, marginHorizontal: 14 },
-    childRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    childAvatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: colors.greenLight, alignItems: 'center', justifyContent: 'center' },
-    childAvatarText: { fontSize: 14, fontWeight: '700', color: colors.greenDark },
-    childBody: { flex: 1 },
-    childName: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-    childClass: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
-    themeRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    themeIcon: { fontSize: 20 },
-    themeBody: { flex: 1 },
-    themeTitle: { fontSize: 13, fontWeight: '500', color: colors.textPrimary },
-    themeSub: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
-    themeOptions: { flexDirection: 'row', paddingHorizontal: 14, paddingBottom: 14, gap: 8 },
-    themeOption: { flex: 1, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: colors.inputBg },
-    themeOptionActive: { borderColor: colors.green, backgroundColor: colors.greenLight },
-    themeOptionText: { fontSize: 12, fontWeight: '500', color: colors.textSecondary },
-    themeOptionTextActive: { color: colors.greenDark, fontWeight: '600' },
-    menuRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    menuIcon: { fontSize: 20 },
-    menuBody: { flex: 1 },
-    menuTitle: { fontSize: 13, fontWeight: '500', color: colors.textPrimary },
-    menuSub: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
-    menuArrow: { fontSize: 20, color: colors.textSecondary },
-    logoutBtn: { backgroundColor: colors.redLight, borderRadius: 6, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 },
-    logoutIcon: { fontSize: 18 },
-    logoutText: { fontSize: 14, fontWeight: '600', color: colors.red },
-    version: { fontSize: 11, color: colors.textSecondary, textAlign: 'center', marginBottom: 8 },
-  });
 }

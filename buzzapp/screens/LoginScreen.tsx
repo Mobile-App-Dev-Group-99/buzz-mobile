@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { authApi } from '../src/services/api';
-import { useTheme } from '../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
 
@@ -46,11 +47,11 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <View style={s.logoArea}>
-          <View style={s.logoCircle}>
-            <Text style={s.logoFingerprint}>B</Text>
+          <View style={s.logoSquare}>
+            <Text style={s.logoLetter}>B</Text>
           </View>
-          <Text style={s.logoName}>BuzzApp</Text>
-          <Text style={s.logoTagline}>One touch. Instant peace of mind.</Text>
+          <Text style={s.appName}>BuzzApp</Text>
+          <Text style={s.tagline}>One touch. Instant peace of mind.</Text>
         </View>
 
         <View style={s.card}>
@@ -59,6 +60,7 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
 
           {error !== '' && (
             <View style={s.errorBox}>
+              <Ionicons name="alert-circle" size={16} color={colors.red} />
               <Text style={s.errorText}>{error}</Text>
             </View>
           )}
@@ -68,7 +70,7 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
             <TextInput
               style={s.input}
               placeholder="your@email.com"
-              placeholderTextColor={colors.textSecondary + '88'}
+              placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -82,13 +84,13 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
               <TextInput
                 style={s.inputInner}
                 placeholder="Enter your password"
-                placeholderTextColor={colors.textSecondary + '88'}
+                placeholderTextColor={colors.textMuted}
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={(text) => { setPassword(text); setError(''); }}
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <Text style={s.toggleBtn}>{showPassword ? 'Hide' : 'Show'}</Text>
+                <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
           </View>
@@ -98,7 +100,11 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
           </TouchableOpacity>
 
           <TouchableOpacity style={[s.loginBtn, loading && s.loginBtnLoading]} onPress={handleLogin} disabled={loading}>
-            <Text style={s.loginBtnText}>{loading ? 'Signing in...' : 'Sign In'}</Text>
+            {loading ? (
+              <ActivityIndicator color={colors.white} size="small" />
+            ) : (
+              <Text style={s.loginBtnText}>Sign In</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity style={s.onboardWrap} onPress={onNavigateToOnboard}>
@@ -119,34 +125,33 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
 
 function styles(colors: any) {
   return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.headerBg },
-    scroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
-    logoArea: { alignItems: 'center', paddingTop: 80, paddingBottom: 32 },
-    logoCircle: { width: 80, height: 80, borderRadius: 20, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-    logoFingerprint: { fontSize: 36, color: '#fff' },
-    logoName: { fontSize: 32, fontWeight: '700', color: colors.white, letterSpacing: -0.5, marginBottom: 6 },
-    logoTagline: { fontSize: 13, color: '#666', textAlign: 'center' },
-    card: { backgroundColor: colors.card, borderRadius: 10, padding: 24, marginBottom: 16, borderWidth: 1, borderColor: colors.border },
-    cardTitle: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 },
-    cardSub: { fontSize: 13, color: colors.textSecondary, marginBottom: 20 },
-    errorBox: { backgroundColor: colors.redLight, borderRadius: 10, padding: 12, marginBottom: 16 },
-    errorText: { fontSize: 12, color: colors.red, fontWeight: '500' },
-    inputGroup: { marginBottom: 16 },
-    inputLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-    input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: colors.textPrimary, backgroundColor: colors.inputBg },
-    inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.inputBg, gap: 8 },
-    inputInner: { flex: 1, fontSize: 14, color: colors.textPrimary },
-    toggleBtn: { fontSize: 13, fontWeight: '600', color: colors.green },
-    forgotWrap: { alignItems: 'flex-end', marginBottom: 20, marginTop: -8 },
-    forgotText: { fontSize: 12, color: colors.green, fontWeight: '500' },
-    loginBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 20 },
+    root: { flex: 1, backgroundColor: colors.bgHeader },
+    scroll: { flexGrow: 1, paddingHorizontal: SPACING.xl, paddingBottom: SPACING.xxxl },
+    logoArea: { alignItems: 'center', paddingTop: 80, paddingBottom: 36 },
+    logoSquare: { width: 80, height: 80, borderRadius: 20, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+    logoLetter: { fontSize: 36, fontWeight: '700', color: colors.white },
+    appName: { fontSize: FONT.hero, fontWeight: '700', color: colors.white, letterSpacing: -0.5, marginBottom: 6 },
+    tagline: { fontSize: FONT.sm, color: colors.textMuted, textAlign: 'center' },
+    card: { backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xxl, marginBottom: SPACING.lg, ...shadowStyle(colors, 'sm'), borderWidth: 1, borderColor: colors.borderCard },
+    cardTitle: { fontSize: FONT.xxl, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 },
+    cardSub: { fontSize: FONT.sm, color: colors.textSecondary, marginBottom: SPACING.xl },
+    errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.redLight, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.lg },
+    errorText: { fontSize: FONT.xs, color: colors.red, fontWeight: '500', flex: 1 },
+    inputGroup: { marginBottom: SPACING.lg },
+    inputLabel: { fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+    input: { borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, height: 52, fontSize: FONT.md, color: colors.textPrimary, backgroundColor: colors.bgInput },
+    inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, height: 52, backgroundColor: colors.bgInput, gap: 8 },
+    inputInner: { flex: 1, fontSize: FONT.md, color: colors.textPrimary },
+    forgotWrap: { alignItems: 'flex-end', marginBottom: SPACING.xl, marginTop: -SPACING.sm },
+    forgotText: { fontSize: FONT.xs, color: colors.green, fontWeight: '600' },
+    loginBtn: { backgroundColor: colors.dark, borderRadius: RADIUS.md, height: 52, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.xl },
     loginBtnLoading: { opacity: 0.7 },
-    loginBtnText: { fontSize: 15, fontWeight: '700', color: '#fff' },
-    onboardWrap: { alignItems: 'center', marginTop: 4 },
-    onboardText: { fontSize: 12, color: colors.green, fontWeight: '500' },
-    footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 12, marginTop: 16 },
-    footerText: { fontSize: 12, color: '#666' },
-    footerLink: { fontSize: 12, color: colors.green, fontWeight: '600' },
-    version: { fontSize: 10, color: '#444', textAlign: 'center' },
+    loginBtnText: { fontSize: FONT.md, fontWeight: '700', color: colors.white },
+    onboardWrap: { alignItems: 'center', marginTop: SPACING.xs },
+    onboardText: { fontSize: FONT.sm, color: colors.green, fontWeight: '500' },
+    footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: SPACING.md, marginTop: SPACING.xl },
+    footerText: { fontSize: FONT.xs, color: colors.textMuted },
+    footerLink: { fontSize: FONT.xs, color: colors.green, fontWeight: '600' },
+    version: { fontSize: 10, color: colors.textMuted, textAlign: 'center' },
   });
 }

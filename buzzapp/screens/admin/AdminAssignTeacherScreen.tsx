@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { ScreenHeader, Card, PrimaryButton, Chip, EmptyState } from '../../src/components/UIComponents';
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
 const CLASSES = ['A', 'B', 'C'];
@@ -62,136 +64,165 @@ export default function AdminAssignTeacherScreen() {
     setSaving(false);
   };
 
-  const s = styles(colors);
-
   if (loading) {
     return (
-      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
+      <View style={[styles.root, { backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }]}>
         <ActivityIndicator size="large" color={colors.green} />
       </View>
     );
   }
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <Text style={s.headerTitle}>Assign Teacher to Class</Text>
-        <Text style={s.headerSub}>Link teachers to their class assignments</Text>
-      </View>
+    <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
+      <ScreenHeader
+        title="Assign Class"
+        subtitle="Link teachers to their class assignments"
+        rightIcon="notifications-outline"
+        onRightPress={() => {}}
+      />
 
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
-        <Text style={s.sectionLabel}>TEACHERS</Text>
+      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Teachers</Text>
         {teachers.length === 0 ? (
-          <View style={s.emptyCard}>
-            <Text style={s.emptyText}>No teachers registered yet</Text>
-          </View>
+          <EmptyState
+            icon="school-outline"
+            title="No Teachers Yet"
+            subtitle="Register teachers from the Actions tab first."
+          />
         ) : (
-          <View style={s.card}>
+          <Card style={{ overflow: 'hidden' }}>
             {teachers.map((teacher, index) => {
               const assigned = assignments[teacher.id];
               const isSelected = selectedTeacher === teacher.id;
               return (
-                <View key={teacher.id}>
-                  <TouchableOpacity
-                    style={[s.teacherRow, isSelected && s.teacherRowSelected]}
-                    onPress={() => setSelectedTeacher(teacher.id)}
-                  >
-                    <View style={s.teacherAvatar}>
-                      <Text style={s.teacherAvatarText}>
-                        {(teacher.username?.[0] || 'T').toUpperCase()}
-                      </Text>
+                <TouchableOpacity
+                  key={teacher.id}
+                  style={[
+                    styles.teacherRow,
+                    isSelected && { backgroundColor: ACCENT.green.tint },
+                    index < teachers.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.borderCard },
+                  ]}
+                  onPress={() => setSelectedTeacher(teacher.id)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.teacherAvatar, { backgroundColor: isSelected ? ACCENT.green.color : colors.bgInput }]}>
+                    <Ionicons
+                      name="person-outline"
+                      size={20}
+                      color={isSelected ? '#FFFFFF' : colors.textSecondary}
+                    />
+                  </View>
+                  <View style={styles.teacherBody}>
+                    <Text style={[styles.teacherName, { color: colors.textPrimary }]}>{teacher.username}</Text>
+                    <Text style={[styles.teacherEmail, { color: colors.textSecondary }]}>{teacher.email}</Text>
+                  </View>
+                  {assigned ? (
+                    <View style={[styles.assignedBadge, { backgroundColor: ACCENT.green.tint }]}>
+                      <Text style={[styles.assignedBadgeText, { color: ACCENT.green.color }]}>{assigned}</Text>
                     </View>
-                    <View style={s.teacherBody}>
-                      <Text style={s.teacherName}>{teacher.username}</Text>
-                      <Text style={s.teacherEmail}>{teacher.email}</Text>
+                  ) : (
+                    <View style={[styles.radio, { borderColor: isSelected ? ACCENT.green.color : colors.borderInput, backgroundColor: isSelected ? ACCENT.green.tint : 'transparent' }]}>
+                      {isSelected && <View style={[styles.radioDot, { backgroundColor: ACCENT.green.color }]} />}
                     </View>
-                    {assigned ? (
-                      <View style={s.assignedBadge}>
-                        <Text style={s.assignedBadgeText}>{assigned}</Text>
-                      </View>
-                    ) : (
-                      <Text style={s.selectIcon}>{isSelected ? '◉' : '○'}</Text>
-                    )}
-                  </TouchableOpacity>
-                  {index < teachers.length - 1 && <View style={s.cardDivider} />}
-                </View>
+                  )}
+                </TouchableOpacity>
               );
             })}
-          </View>
+          </Card>
         )}
 
         {selectedTeacher && (
           <>
-            <Text style={s.sectionLabel}>GRADE</Text>
-            <View style={s.optionGrid}>
+            <Text style={[styles.sectionLabel, { color: colors.textMuted, marginTop: SPACING.xl }]}>Grade</Text>
+            <View style={styles.optionGrid}>
               {GRADES.map((grade) => (
-                <TouchableOpacity
+                <Chip
                   key={grade}
-                  style={[s.optionBtn, selectedGrade === grade && s.optionBtnActive]}
+                  label={grade}
+                  active={selectedGrade === grade}
                   onPress={() => setSelectedGrade(grade)}
-                >
-                  <Text style={[s.optionText, selectedGrade === grade && s.optionTextActive]}>{grade}</Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
 
-            <Text style={s.sectionLabel}>CLASS</Text>
-            <View style={s.optionGrid}>
+            <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Class</Text>
+            <View style={styles.optionGrid}>
               {CLASSES.map((cls) => (
-                <TouchableOpacity
+                <Chip
                   key={cls}
-                  style={[s.optionBtn, selectedClass === cls && s.optionBtnActive]}
+                  label={cls}
+                  active={selectedClass === cls}
                   onPress={() => setSelectedClass(cls)}
-                >
-                  <Text style={[s.optionText, selectedClass === cls && s.optionTextActive]}>{cls}</Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
 
-            <TouchableOpacity
-              style={[s.assignBtn, saving && { opacity: 0.6 }]}
+            <PrimaryButton
+              title={saving ? 'Assigning...' : 'Assign to Class'}
               onPress={handleAssign}
               disabled={saving}
-            >
-              <Text style={s.assignBtnText}>{saving ? 'Assigning...' : 'Assign to Class'}</Text>
-            </TouchableOpacity>
+              loading={saving}
+              icon="swap-horizontal-outline"
+            />
           </>
         )}
 
-        <View style={{ height: 30 }} />
+        <View style={{ height: 40 }} />
       </ScrollView>
     </View>
   );
 }
 
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTitle: { fontSize: 18, fontWeight: '700', color: colors.white, marginBottom: 4 },
-    headerSub: { fontSize: 12, color: '#888' },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginLeft: 4, marginTop: 8 },
-    card: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 16, overflow: 'hidden' },
-    emptyCard: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 20, alignItems: 'center', marginBottom: 16 },
-    emptyText: { fontSize: 13, color: colors.textSecondary },
-    teacherRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-    teacherRowSelected: { backgroundColor: colors.greenLight },
-    teacherAvatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-    teacherAvatarText: { fontSize: 16, fontWeight: '700', color: colors.white },
-    teacherBody: { flex: 1 },
-    teacherName: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-    teacherEmail: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
-    selectIcon: { fontSize: 16, color: '#ccc' },
-    assignedBadge: { backgroundColor: colors.greenLight, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-    assignedBadgeText: { fontSize: 11, fontWeight: '600', color: colors.greenDark },
-    cardDivider: { height: 1, backgroundColor: colors.border, marginHorizontal: 14 },
-    optionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-    optionBtn: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-    optionBtnActive: { backgroundColor: colors.green, borderColor: colors.green },
-    optionText: { fontSize: 13, fontWeight: '500', color: colors.textPrimary },
-    optionTextActive: { color: colors.white },
-    assignBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 16 },
-    assignBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
-  });
-}
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  body: { flex: 1, paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
+  sectionLabel: {
+    fontSize: FONT.xs,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: SPACING.md,
+    marginLeft: SPACING.xs,
+  },
+  teacherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+  teacherAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  teacherBody: { flex: 1 },
+  teacherName: { fontSize: FONT.sm, fontWeight: '600' },
+  teacherEmail: { fontSize: FONT.xs, marginTop: 2 },
+  assignedBadge: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+    borderRadius: RADIUS.sm,
+  },
+  assignedBadgeText: { fontSize: FONT.xs, fontWeight: '600' },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  optionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+    marginBottom: SPACING.xl,
+  },
+});

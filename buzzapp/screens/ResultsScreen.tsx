@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../src/services/api';
-import { useTheme } from '../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../src/context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 
 const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
@@ -30,71 +31,66 @@ export default function ResultsScreen() {
     })();
   }, []);
 
-  const s = styles(colors);
-
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <View style={s.headerTop}>
-          <Text style={s.headerTitle}>Results</Text>
-          <Text style={s.headerSub}>Parent View</Text>
-        </View>
-        <View style={s.termRow}>
-          {TERMS.map((t, i) => (
-            <TouchableOpacity
-              key={t}
-              style={[s.termTab, selectedTerm === i && s.termTabActive]}
-              onPress={() => setSelectedTerm(i)}
-            >
-              <Text style={selectedTerm === i ? s.termTabActiveText : s.termTabText}>{t}</Text>
-            </TouchableOpacity>
-          ))}
+    <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
+      <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View>
+            <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Results</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Parent View</Text>
+          </View>
         </View>
       </View>
-      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
+
+      <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.xl }}>
+        <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+          {TERMS.map((t, i) => {
+            const isActive = selectedTerm === i;
+            return (
+              <TouchableOpacity
+                key={t}
+                style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg, borderRadius: RADIUS.pill, backgroundColor: isActive ? colors.dark : colors.bgInput }}
+                onPress={() => setSelectedTerm(i)}
+              >
+                <Text style={{ fontSize: FONT.sm, fontWeight: isActive ? '600' : '500', color: isActive ? '#FFFFFF' : colors.textSecondary }}>{t}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         {loading ? (
-          <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 40 }} />
+          <ActivityIndicator size="large" color={colors.dark} style={{ marginTop: 40 }} />
         ) : !hasResults ? (
-          <View style={s.emptyState}>
-            <Text style={s.emptyIcon}>#</Text>
-            <Text style={s.emptyTitle}>No Results Available</Text>
-            <Text style={s.emptySub}>
-              {childName}'s exam results will appear here once teachers submit grades. Results include subject scores, class position, and teacher remarks.
+          <View style={{ alignItems: 'center', paddingTop: 40 }}>
+            <View style={{ width: 72, height: 72, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.xl }}>
+              <Ionicons name="document-text-outline" size={36} color={colors.textMuted} />
+            </View>
+            <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary, marginBottom: SPACING.sm }}>No Results Available</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: SPACING.xl }}>
+              {childName}'s exam results will appear here once teachers submit grades.
             </Text>
-            <View style={s.infoCard}>
-              <Text style={s.infoTitle}>What to expect</Text>
-              <Text style={s.infoItem}>Subject-by-subject scores and grades</Text>
-              <Text style={s.infoItem}>Class position and average</Text>
-              <Text style={s.infoItem}>Teacher remarks and comments</Text>
-              <Text style={s.infoItem}>Downloadable report cards</Text>
+
+            <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, padding: SPACING.xl, marginTop: SPACING.xl, width: '100%', ...shadowStyle(colors, 'sm') }}>
+              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textPrimary, marginBottom: SPACING.lg, textTransform: 'uppercase', letterSpacing: 0.5 }}>What to expect</Text>
+              {[
+                { icon: 'school-outline' as const, label: 'Subject-by-subject scores and grades' },
+                { icon: 'trending-up-outline' as const, label: 'Class position and average' },
+                { icon: 'chatbubble-outline' as const, label: 'Teacher remarks and comments' },
+                { icon: 'download-outline' as const, label: 'Downloadable report cards' },
+              ].map((item, i) => (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: i < 3 ? SPACING.md : 0 }}>
+                  <View style={{ width: 28, height: 28, borderRadius: RADIUS.sm, backgroundColor: ACCENT.blue.tint, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={item.icon} size={14} color={ACCENT.blue.color} />
+                  </View>
+                  <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, flex: 1 }}>{item.label}</Text>
+                </View>
+              ))}
             </View>
           </View>
         ) : null}
-        <View style={{ height: 30 }} />
       </ScrollView>
     </View>
   );
-}
-
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
-    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-    headerTitle: { fontSize: 18, fontWeight: '700', color: colors.white },
-    headerSub: { fontSize: 12, color: colors.textSecondary },
-    termRow: { flexDirection: 'row', gap: 8 },
-    termTab: { paddingVertical: 5, paddingHorizontal: 14, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)' },
-    termTabActive: { backgroundColor: colors.green },
-    termTabText: { fontSize: 12, color: colors.textSecondary, fontWeight: '500' },
-    termTabActiveText: { fontSize: 12, color: colors.white, fontWeight: '600' },
-    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-    emptyState: { alignItems: 'center', paddingTop: 40 },
-    emptyIcon: { fontSize: 36, color: colors.border, marginBottom: 12 },
-    emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 6 },
-    emptySub: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 20 },
-    infoCard: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 20, width: '100%' },
-    infoTitle: { fontSize: 11, fontWeight: '700', color: colors.textPrimary, marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
-    infoItem: { fontSize: 12, color: colors.textSecondary, marginBottom: 8, paddingLeft: 12 },
-  });
 }
