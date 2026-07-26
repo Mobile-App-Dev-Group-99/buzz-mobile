@@ -1,16 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { safetyApi } from '../src/services/api';
 import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 
-function getIconConfig(type: string) {
-  const t = type?.toLowerCase() || '';
-  if (t.includes('arriv') || t.includes('present')) return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle-outline' as const };
-  if (t.includes('late')) return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time-outline' as const };
-  if (t.includes('absent')) return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle-outline' as const };
-  if (t.includes('exeat')) return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'document-text-outline' as const };
+function getIconConfig(type: string | null, message: string) {
+  const t = type?.toUpperCase() || '';
+  if (t === 'ARRIVED' || t === 'PRESENT') return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle-outline' as const };
+  if (t === 'LATE') return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time-outline' as const };
+  if (t === 'DEPARTED') return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'log-out-outline' as const };
+  if (t === 'ABSENT') return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle-outline' as const };
+  if (t?.startsWith('EXEAT')) return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'document-text-outline' as const };
+  // Fallback to message content matching
+  const msg = message?.toLowerCase() || '';
+  if (msg.includes('arriv') || msg.includes('present')) return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle-outline' as const };
+  if (msg.includes('late')) return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time-outline' as const };
+  if (msg.includes('absent')) return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle-outline' as const };
+  if (msg.includes('exeat')) return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'document-text-outline' as const };
+  if (msg.includes('left') || msg.includes('depart')) return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'log-out-outline' as const };
   return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'notifications-outline' as const };
 }
 
@@ -18,21 +26,32 @@ export default function NotificationsScreen() {
   const { colors } = useTheme();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [parentId, setParentId] = useState<string | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const parentId = await SecureStore.getItemAsync('parent_id');
-        if (parentId) {
-          const res = await safetyApi.get(`/api/notification/parent/${parentId}`);
-          setNotifications(res.data || []);
-        }
-      } catch (e) {
-        console.warn('Failed to load notifications:', e);
+  const loadNotifications = useCallback(async () => {
+    try {
+      const pid = parentId || await SecureStore.getItemAsync('parent_id');
+      if (pid) {
+        if (!parentId) setParentId(pid);
+        const res = await safetyApi.get(`/api/notification/parent/${pid}`);
+        setNotifications(res.data || []);
       }
-      setLoading(false);
-    })();
-  }, []);
+    } catch (e) {
+      console.warn('Failed to load notifications:', e);
+    }
+    setLoading(false);
+  }, [parentId]);
+
+  useEffect(() => { loadNotifications(); }, [loadNotifications]);
+
+  async function handleMarkRead(id: number) {
+    try {
+      await safetyApi.put(`/api/notification/${id}/read`);
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+    } catch (e) {
+      console.warn('Failed to mark read:', e);
+    }
+  }
 
   function groupNotifications(notifs: any[]) {
     const today: any[] = [];
@@ -56,12 +75,32 @@ export default function NotificationsScreen() {
   }
 
   const grouped = groupNotifications(notifications);
+  const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
-        <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Notifications</Text>
-        <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>All alerts</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View>
+            <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Notifications</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>
+              {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+            </Text>
+          </View>
+          {unreadCount > 0 && (
+            <TouchableOpacity
+              onPress={async () => {
+                try {
+                  await safetyApi.put(`/api/notification/parent/${parentId}/read-all`);
+                  setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+                } catch (e) { console.warn('Failed:', e); }
+              }}
+              style={{ paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.md, backgroundColor: colors.bgInput }}
+            >
+              <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary }}>Mark all read</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
@@ -80,13 +119,14 @@ export default function NotificationsScreen() {
               <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>{group.group}</Text>
               <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
                 {group.items.map((item: any, index: number) => {
-                  const type = item.type || item.title || '';
-                  const config = getIconConfig(type);
+                  const config = getIconConfig(item.type, item.message);
                   const isLast = index >= group.items.length - 1;
                   return (
                     <TouchableOpacity
                       key={item.id || index}
-                      style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}
+                      style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md, opacity: item.isRead ? 0.7 : 1 }}
+                      onPress={() => handleMarkRead(item.id)}
+                      activeOpacity={0.7}
                     >
                       {!item.isRead ? (
                         <View style={{ width: 8, alignItems: 'center' }}>
@@ -99,8 +139,7 @@ export default function NotificationsScreen() {
                         <Ionicons name={config.icon} size={18} color={config.color} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary, lineHeight: 18 }}>{item.title || item.message || 'Notification'}</Text>
-                        <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2, lineHeight: 16 }}>{item.message || item.body || ''}</Text>
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary, lineHeight: 18 }}>{item.message || 'Notification'}</Text>
                       </View>
                       <Text style={{ fontSize: FONT.xs, color: colors.textMuted, flexShrink: 0 }}>
                         {item.sentAt ? new Date(item.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
