@@ -32,6 +32,7 @@ import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen
 import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
 import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
 import AdminReportsScreen from './screens/admin/AdminReportsScreen';
+import ParentExeatScreen from './screens/parent/ParentExeatScreen';
 import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
 import { BOTTOM_NAV_CLEARANCE } from './src/context/ThemeContext';
 
@@ -81,6 +82,7 @@ function getTabIcon(name: string, focused: boolean): keyof typeof Ionicons.glyph
     'Home': ['home-outline', 'home'],
     'Alerts': ['notifications-outline', 'notifications'],
     'Results': ['bar-chart-outline', 'bar-chart'],
+    'Exeats': ['document-text-outline', 'document-text'],
     'Messages': ['mail-outline', 'mail'],
     'Actions': ['apps-outline', 'apps'],
     'Reports': ['stats-chart-outline', 'stats-chart'],
@@ -399,9 +401,9 @@ function AppInner() {
   return (
     <ThemedTabNavigator>
       <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Exeats" component={ParentExeatScreen} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Results" component={ResultsScreen} />
-      <Tab.Screen name="Messages" component={MessagesScreen} />
       <Tab.Screen name="Profile">{() => <ProfileScreen onLogout={handleLogout} />}</Tab.Screen>
     </ThemedTabNavigator>
   );
