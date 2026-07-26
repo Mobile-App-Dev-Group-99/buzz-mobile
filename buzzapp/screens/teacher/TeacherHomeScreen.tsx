@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl, TextInput } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
 import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +20,8 @@ export default function TeacherHomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [marking, setMarking] = useState<number | null>(null);
+  const [scanInput, setScanInput] = useState('');
+  const [scanMsg, setScanMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadRoster = useCallback(async () => {
     try {
@@ -70,6 +72,38 @@ export default function TeacherHomeScreen() {
   const presentCount = roster.filter(s => s.todayStatus === 'ARRIVED' || s.todayStatus === 'PRESENT').length;
   const lateCount = roster.filter(s => s.todayStatus === 'LATE').length;
   const absentCount = roster.filter(s => s.todayStatus === 'ABSENT' || s.todayStatus === 'NOT_MARKED').length;
+
+  function findStudentByQuery(query: string) {
+    const q = query.trim().toLowerCase();
+    if (!q) return null;
+    return roster.find(s =>
+      String(s.id) === q ||
+      s.firstName.toLowerCase() === q ||
+      s.lastName.toLowerCase() === q ||
+      `${s.firstName} ${s.lastName}`.toLowerCase().includes(q)
+    ) || null;
+  }
+
+  const handleScan = async () => {
+    setScanMsg(null);
+    const student = findStudentByQuery(scanInput);
+    if (!student) {
+      setScanMsg({ type: 'error', text: `No student found matching "${scanInput}"` });
+      setScanInput('');
+      return;
+    }
+    try {
+      await attendanceApi.post('/api/attendance/manual', { studentId: student.id, status: 'PRESENT' });
+      setRoster(prev => prev.map(s =>
+        s.id === student.id ? { ...s, todayStatus: 'ARRIVED', todayLate: false } : s
+      ));
+      setScanMsg({ type: 'success', text: `${student.firstName} ${student.lastName} marked present` });
+    } catch (e: any) {
+      setScanMsg({ type: 'error', text: e?.response?.data?.message || 'Failed to mark attendance' });
+    }
+    setScanInput('');
+    setTimeout(() => setScanMsg(null), 3000);
+  };
 
   const getStatusConfig = (status: string) => {
     if (status === 'ARRIVED' || status === 'PRESENT') return { bg: ACCENT.green.tint, color: ACCENT.green.color, label: 'Present' };
@@ -126,6 +160,34 @@ export default function TeacherHomeScreen() {
             <Ionicons name="finger-print" size={22} color={ACCENT.green.color} />
           </View>
         </View>
+      </View>
+
+      {/* Scan Input */}
+      <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.lg }}>
+        <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1.5, borderColor: colors.borderInput, padding: SPACING.md, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, ...shadowStyle(colors, 'sm') }}>
+          <Ionicons name="camera-outline" size={20} color={colors.textSecondary} />
+          <TextInput
+            style={{ flex: 1, fontSize: FONT.sm, color: colors.textPrimary, padding: 0 }}
+            placeholder="Type student name or ID..."
+            placeholderTextColor={colors.textMuted}
+            value={scanInput}
+            onChangeText={setScanInput}
+            onSubmitEditing={handleScan}
+            returnKeyType="search"
+          />
+          <TouchableOpacity
+            onPress={handleScan}
+            disabled={!scanInput.trim()}
+            style={{ backgroundColor: scanInput.trim() ? colors.dark : colors.bgInput, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.md }}
+          >
+            <Ionicons name="arrow-forward" size={16} color={scanInput.trim() ? '#FFFFFF' : colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+        {scanMsg && (
+          <View style={{ marginTop: SPACING.sm, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.md, backgroundColor: scanMsg.type === 'success' ? ACCENT.green.tint : ACCENT.red.tint }}>
+            <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: scanMsg.type === 'success' ? ACCENT.green.color : ACCENT.red.color }}>{scanMsg.text}</Text>
+          </View>
+        )}
       </View>
 
       <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.lg }}>
