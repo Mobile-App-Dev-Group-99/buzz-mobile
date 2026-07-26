@@ -27,6 +27,7 @@ export default function StudentExeatScreen() {
   const [activeTab, setActiveTab] = useState<'request' | 'history'>('request');
   const [selectedReason, setSelectedReason] = useState('');
   const [notes, setNotes] = useState('');
+  const [expectedReturn, setExpectedReturn] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [studentId, setStudentId] = useState<number | null>(null);
   const [studentName, setStudentName] = useState('');
@@ -52,16 +53,19 @@ export default function StudentExeatScreen() {
   async function handleSubmit() {
     if (!selectedReason || !studentId) return;
     try {
-      await safetyApi.post('/api/exeat/create', {
+      const body: any = {
         studentId,
         reason: REASONS.find(r => r.id === selectedReason)?.label || selectedReason,
-        notes,
-      });
+      };
+      if (notes.trim()) body.notes = notes.trim();
+      if (expectedReturn.trim()) body.expectedReturn = expectedReturn.trim();
+      await safetyApi.post('/api/exeat/create', body);
       setSubmitted(true);
       setTimeout(() => {
         setSubmitted(false);
         setSelectedReason('');
         setNotes('');
+        setExpectedReturn('');
         setActiveTab('history');
       }, 2000);
     } catch (e) {
@@ -148,6 +152,17 @@ export default function StudentExeatScreen() {
                     numberOfLines={4}
                     value={notes}
                     onChangeText={setNotes}
+                  />
+                </View>
+
+                <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.md, marginLeft: 4 }}>EXPECTED RETURN (OPTIONAL)</Text>
+                <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1.5, borderColor: colors.borderInput, padding: SPACING.xl, marginBottom: SPACING.xl, ...shadowStyle(colors, 'sm') }}>
+                  <TextInput
+                    style={{ fontSize: FONT.sm, color: colors.textPrimary }}
+                    placeholder="YYYY-MM-DDTHH:MM:SS"
+                    placeholderTextColor={colors.textMuted}
+                    value={expectedReturn}
+                    onChangeText={setExpectedReturn}
                   />
                 </View>
 

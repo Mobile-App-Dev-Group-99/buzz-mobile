@@ -93,6 +93,17 @@ export default function TeacherExeatScreen() {
     setActing(null);
   };
 
+  const handleReturn = async (id: number) => {
+    setActing(id);
+    try {
+      await attendanceApi.put(`/api/teacher/exeat/${id}/return`);
+      setExeats(prev => prev.map(e => e.id === id ? { ...e, status: 'RETURNED' } : e));
+    } catch (e: any) {
+      Alert.alert('Error', e?.response?.data?.message || 'Failed to record return');
+    }
+    setActing(null);
+  };
+
   const handleCreate = async () => {
     if (!selectedStudent || !reason.trim()) {
       Alert.alert('Error', 'Select a student and enter a reason');
@@ -247,6 +258,21 @@ export default function TeacherExeatScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Ionicons name="checkmark" size={16} color={ACCENT.green.color} />
                         <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.green.color }}>Approve</Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {exeat.status === 'APPROVED' && (
+                  <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md }}>
+                    <TouchableOpacity
+                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: ACCENT.blue.tint, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
+                      onPress={() => handleReturn(exeat.id)}
+                      disabled={acting === exeat.id}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="log-out-outline" size={16} color={ACCENT.blue.color} />
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.blue.color }}>Record Return</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
