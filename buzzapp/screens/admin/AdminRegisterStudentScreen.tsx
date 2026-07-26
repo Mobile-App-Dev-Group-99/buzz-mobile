@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { COLORS } from '../../src/constants/tokens';
+import { useTheme } from '../../src/context/ThemeContext';
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
 const CLASSES = ['A', 'B', 'C'];
@@ -15,6 +15,7 @@ const TYPES = [
 ];
 
 export default function AdminRegisterStudentScreen() {
+  const { colors } = useTheme();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -64,29 +65,31 @@ export default function AdminRegisterStudentScreen() {
     }
   }
 
+  const s = styles(colors);
+
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={s.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Register Student</Text>
+      <View style={s.header}>
+        <Text style={s.headerTitle}>Register Student</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {success ? (
-          <View style={styles.successCard}>
-            <Text style={styles.successTitle}>Student Registered</Text>
-            <Text style={styles.successSub}>{firstName} {lastName} added to {className}.</Text>
+          <View style={s.successCard}>
+            <Text style={s.successTitle}>Student Registered</Text>
+            <Text style={s.successSub}>{firstName} {lastName} added to {className}.</Text>
           </View>
         ) : (
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>STUDENT INFO</Text>
+          <View style={s.card}>
+            <Text style={s.sectionLabel}>STUDENT INFO</Text>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>First Name</Text>
+            <View style={s.inputGroup}>
+              <Text style={s.inputLabel}>First Name</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="e.g. Kofi"
                 placeholderTextColor="#ccc"
                 value={firstName}
@@ -94,10 +97,10 @@ export default function AdminRegisterStudentScreen() {
               />
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Last Name</Text>
+            <View style={s.inputGroup}>
+              <Text style={s.inputLabel}>Last Name</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="e.g. Mensah"
                 placeholderTextColor="#ccc"
                 value={lastName}
@@ -105,12 +108,12 @@ export default function AdminRegisterStudentScreen() {
               />
             </View>
 
-            <Text style={styles.sectionLabel}>LOGIN CREDENTIALS</Text>
+            <Text style={s.sectionLabel}>LOGIN CREDENTIALS</Text>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Email</Text>
+            <View style={s.inputGroup}>
+              <Text style={s.inputLabel}>Email</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="student@school.com"
                 placeholderTextColor="#ccc"
                 keyboardType="email-address"
@@ -120,10 +123,10 @@ export default function AdminRegisterStudentScreen() {
               />
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Password</Text>
+            <View style={s.inputGroup}>
+              <Text style={s.inputLabel}>Password</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="Min 6 characters"
                 placeholderTextColor="#ccc"
                 secureTextEntry
@@ -132,79 +135,79 @@ export default function AdminRegisterStudentScreen() {
               />
             </View>
 
-            <Text style={styles.sectionLabel}>GRADE</Text>
-            <View style={styles.optionGrid}>
+            <Text style={s.sectionLabel}>GRADE</Text>
+            <View style={s.optionGrid}>
               {GRADES.map((g) => (
                 <TouchableOpacity
                   key={g}
-                  style={[styles.optionBtn, selectedGrade === g && styles.optionBtnActive]}
+                  style={[s.optionBtn, selectedGrade === g && s.optionBtnActive]}
                   onPress={() => { setSelectedGrade(g); setError(''); }}
                 >
-                  <Text style={[styles.optionText, selectedGrade === g && styles.optionTextActive]}>{g}</Text>
+                  <Text style={[s.optionText, selectedGrade === g && s.optionTextActive]}>{g}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            <Text style={styles.sectionLabel}>CLASS</Text>
-            <View style={styles.optionGrid}>
+            <Text style={s.sectionLabel}>CLASS</Text>
+            <View style={s.optionGrid}>
               {CLASSES.map((c) => (
                 <TouchableOpacity
                   key={c}
-                  style={[styles.optionBtn, selectedClass === c && styles.optionBtnActive]}
+                  style={[s.optionBtn, selectedClass === c && s.optionBtnActive]}
                   onPress={() => { setSelectedClass(c); setError(''); }}
                 >
-                  <Text style={[styles.optionText, selectedClass === c && styles.optionTextActive]}>{c}</Text>
+                  <Text style={[s.optionText, selectedClass === c && s.optionTextActive]}>{c}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             {className !== '' && (
-              <View style={styles.previewRow}>
-                <Text style={styles.previewLabel}>Class:</Text>
-                <View style={styles.previewBadge}>
-                  <Text style={styles.previewBadgeText}>{className}</Text>
+              <View style={s.previewRow}>
+                <Text style={s.previewLabel}>Class:</Text>
+                <View style={s.previewBadge}>
+                  <Text style={s.previewBadgeText}>{className}</Text>
                 </View>
               </View>
             )}
 
-            <Text style={styles.sectionLabel}>GENDER</Text>
-            <View style={styles.optionGrid}>
+            <Text style={s.sectionLabel}>GENDER</Text>
+            <View style={s.optionGrid}>
               {GENDERS.map((g) => (
                 <TouchableOpacity
                   key={g.id}
-                  style={[styles.optionBtn, gender === g.id && styles.optionBtnActive]}
+                  style={[s.optionBtn, gender === g.id && s.optionBtnActive]}
                   onPress={() => { setGender(g.id); setError(''); }}
                 >
-                  <Text style={[styles.optionText, gender === g.id && styles.optionTextActive]}>{g.label}</Text>
+                  <Text style={[s.optionText, gender === g.id && s.optionTextActive]}>{g.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            <Text style={styles.sectionLabel}>TYPE</Text>
-            <View style={styles.optionGrid}>
+            <Text style={s.sectionLabel}>TYPE</Text>
+            <View style={s.optionGrid}>
               {TYPES.map((t) => (
                 <TouchableOpacity
                   key={t.id}
-                  style={[styles.optionBtn, studentType === t.id && styles.optionBtnActive]}
+                  style={[s.optionBtn, studentType === t.id && s.optionBtnActive]}
                   onPress={() => { setStudentType(t.id); setError(''); }}
                 >
-                  <Text style={[styles.optionText, studentType === t.id && styles.optionTextActive]}>{t.label}</Text>
+                  <Text style={[s.optionText, studentType === t.id && s.optionTextActive]}>{t.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             {error !== '' && (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
+              <View style={s.errorBox}>
+                <Text style={s.errorText}>{error}</Text>
               </View>
             )}
 
             <TouchableOpacity
-              style={[styles.submitBtn, !allFilled && styles.submitBtnDisabled]}
+              style={[s.submitBtn, !allFilled && s.submitBtnDisabled]}
               onPress={handleSubmit}
               disabled={!allFilled || loading}
             >
-              <Text style={styles.submitBtnText}>{loading ? 'Registering...' : 'Register Student'}</Text>
+              <Text style={s.submitBtnText}>{loading ? 'Registering...' : 'Register Student'}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -213,31 +216,33 @@ export default function AdminRegisterStudentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.gray },
-  header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.white },
-  scroll: { padding: 14 },
-  card: { backgroundColor: COLORS.white, borderRadius: 10, padding: 20, borderWidth: 1, borderColor: COLORS.border },
-  sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginTop: 8 },
-  inputGroup: { marginBottom: 14 },
-  inputLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: COLORS.textPrimary, backgroundColor: COLORS.gray },
-  optionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-  optionBtn: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', backgroundColor: COLORS.gray, minWidth: 60 },
-  optionBtnActive: { borderColor: COLORS.green, backgroundColor: COLORS.greenLight },
-  optionText: { fontSize: 13, fontWeight: '500', color: COLORS.textPrimary },
-  optionTextActive: { color: COLORS.greenDark, fontWeight: '600' },
-  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  previewLabel: { fontSize: 12, color: COLORS.textSecondary },
-  previewBadge: { backgroundColor: COLORS.green, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  previewBadgeText: { fontSize: 12, fontWeight: '600', color: COLORS.white },
-  errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 12, marginBottom: 14 },
-  errorText: { fontSize: 12, color: COLORS.red, fontWeight: '500' },
-  submitBtn: { backgroundColor: COLORS.green, borderRadius: 6, padding: 16, alignItems: 'center', marginTop: 6 },
-  submitBtnDisabled: { backgroundColor: '#ccc' },
-  submitBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
-  successCard: { backgroundColor: COLORS.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 20 },
-  successTitle: { fontSize: 18, fontWeight: '700', color: COLORS.greenDark, marginBottom: 8 },
-  successSub: { fontSize: 13, color: COLORS.greenDark, textAlign: 'center' },
-});
+function styles(colors: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
+    headerTitle: { fontSize: 20, fontWeight: '700', color: colors.white },
+    scroll: { padding: 14 },
+    card: { backgroundColor: colors.card, borderRadius: 10, padding: 20, borderWidth: 1, borderColor: colors.border },
+    sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginTop: 8 },
+    inputGroup: { marginBottom: 14 },
+    inputLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
+    input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: colors.textPrimary, backgroundColor: colors.inputBg },
+    optionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+    optionBtn: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: colors.inputBg, minWidth: 60 },
+    optionBtnActive: { borderColor: colors.green, backgroundColor: colors.greenLight },
+    optionText: { fontSize: 13, fontWeight: '500', color: colors.textPrimary },
+    optionTextActive: { color: colors.greenDark, fontWeight: '600' },
+    previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+    previewLabel: { fontSize: 12, color: colors.textSecondary },
+    previewBadge: { backgroundColor: colors.green, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+    previewBadgeText: { fontSize: 12, fontWeight: '600', color: colors.white },
+    errorBox: { backgroundColor: colors.redLight, borderRadius: 10, padding: 12, marginBottom: 14 },
+    errorText: { fontSize: 12, color: colors.red, fontWeight: '500' },
+    submitBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginTop: 6 },
+    submitBtnDisabled: { backgroundColor: '#ccc' },
+    submitBtnText: { fontSize: 15, fontWeight: '700', color: colors.white },
+    successCard: { backgroundColor: colors.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 20 },
+    successTitle: { fontSize: 18, fontWeight: '700', color: colors.greenDark, marginBottom: 8 },
+    successSub: { fontSize: 13, color: colors.greenDark, textAlign: 'center' },
+  });
+}

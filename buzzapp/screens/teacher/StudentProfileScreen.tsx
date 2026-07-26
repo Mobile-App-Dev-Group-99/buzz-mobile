@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { COLORS } from '../../src/constants/tokens';
+import { useTheme } from '../../src/context/ThemeContext';
 
 interface StudentAttendance {
   scanType: string;
@@ -19,6 +19,8 @@ interface StudentInfo {
 }
 
 export default function TeacherStudentProfileScreen() {
+  const { colors } = useTheme();
+  const s = styles(colors);
   const [myClass, setMyClass] = useState('');
   const [students, setStudents] = useState<StudentInfo[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<StudentInfo | null>(null);
@@ -60,95 +62,95 @@ export default function TeacherStudentProfileScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.green} />
+      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color={colors.green} />
       </View>
     );
   }
 
   if (!myClass) {
     return (
-      <View style={styles.root}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Student Lookup</Text>
+      <View style={s.root}>
+        <View style={s.header}>
+          <Text style={s.headerTitle}>Student Lookup</Text>
         </View>
-        <View style={[styles.root, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
-          <Text style={styles.emptyTitle}>No Class Assigned</Text>
-          <Text style={styles.emptySub}>Ask your admin to assign you to a class.</Text>
+        <View style={[s.root, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+          <Text style={s.emptyTitle}>No Class Assigned</Text>
+          <Text style={s.emptySub}>Ask your admin to assign you to a class.</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Student Lookup</Text>
-        <Text style={styles.headerSub}>{myClass} · {students.length} students</Text>
+    <View style={s.root}>
+      <View style={s.header}>
+        <Text style={s.headerTitle}>Student Lookup</Text>
+        <Text style={s.headerSub}>{myClass} · {students.length} students</Text>
       </View>
 
       {!selectedStudent ? (
         <View style={{ flex: 1 }}>
-          <View style={styles.searchWrap}>
+          <View style={s.searchWrap}>
             <TextInput
-              style={styles.searchInput}
+              style={s.searchInput}
               placeholder="Search students..."
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.textSecondary}
               value={search}
               onChangeText={setSearch}
             />
           </View>
-          <ScrollView contentContainerStyle={styles.listScroll} showsVerticalScrollIndicator={false}>
-            {filtered.map((s) => (
-              <TouchableOpacity key={s.id} style={styles.studentRow} onPress={() => selectStudent(s)}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{s.firstName.charAt(0)}{s.lastName.charAt(0)}</Text>
+          <ScrollView contentContainerStyle={s.listScroll} showsVerticalScrollIndicator={false}>
+            {filtered.map((stu) => (
+              <TouchableOpacity key={stu.id} style={s.studentRow} onPress={() => selectStudent(stu)}>
+                <View style={s.avatar}>
+                  <Text style={s.avatarText}>{stu.firstName.charAt(0)}{stu.lastName.charAt(0)}</Text>
                 </View>
-                <View style={styles.studentBody}>
-                  <Text style={styles.studentName}>{s.firstName} {s.lastName}</Text>
-                  <Text style={styles.studentMeta}>{s.className}</Text>
+                <View style={s.studentBody}>
+                  <Text style={s.studentName}>{stu.firstName} {stu.lastName}</Text>
+                  <Text style={s.studentMeta}>{stu.className}</Text>
                 </View>
-                <Text style={styles.arrow}>›</Text>
+                <Text style={s.arrow}>›</Text>
               </TouchableOpacity>
             ))}
             {filtered.length === 0 && (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyText}>No students found</Text>
+              <View style={s.emptyCard}>
+                <Text style={s.emptyText}>No students found</Text>
               </View>
             )}
           </ScrollView>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.detailScroll} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={s.detailScroll} showsVerticalScrollIndicator={false}>
           <TouchableOpacity onPress={() => setSelectedStudent(null)}>
-            <Text style={styles.backLink}>‹ Back to list</Text>
+            <Text style={s.backLink}>‹ Back to list</Text>
           </TouchableOpacity>
-          <View style={styles.detailCard}>
-            <View style={styles.detailAvatar}>
-              <Text style={styles.detailAvatarText}>{selectedStudent.firstName.charAt(0)}{selectedStudent.lastName.charAt(0)}</Text>
+          <View style={s.detailCard}>
+            <View style={s.detailAvatar}>
+              <Text style={s.detailAvatarText}>{selectedStudent.firstName.charAt(0)}{selectedStudent.lastName.charAt(0)}</Text>
             </View>
-            <Text style={styles.detailName}>{selectedStudent.firstName} {selectedStudent.lastName}</Text>
-            <Text style={styles.detailMeta}>{selectedStudent.className}</Text>
+            <Text style={s.detailName}>{selectedStudent.firstName} {selectedStudent.lastName}</Text>
+            <Text style={s.detailMeta}>{selectedStudent.className}</Text>
           </View>
 
-          <Text style={styles.sectionLabel}>RECENT ATTENDANCE</Text>
+          <Text style={s.sectionLabel}>RECENT ATTENDANCE</Text>
           {loadingHistory ? (
-            <ActivityIndicator size="small" color={COLORS.green} style={{ marginTop: 12 }} />
+            <ActivityIndicator size="small" color={colors.green} style={{ marginTop: 12 }} />
           ) : history.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>No attendance records yet</Text>
+            <View style={s.emptyCard}>
+              <Text style={s.emptyText}>No attendance records yet</Text>
             </View>
           ) : (
             history.map((h, i) => (
-              <View key={i} style={styles.historyRow}>
-                <View style={[styles.statusDot, {
-                  backgroundColor: h.status === 'ARRIVED' ? COLORS.green
-                    : h.status === 'LATE' ? COLORS.amber
-                    : h.status === 'DEPARTED' ? '#4A90D9' : COLORS.red
+              <View key={i} style={s.historyRow}>
+                <View style={[s.statusDot, {
+                  backgroundColor: h.status === 'ARRIVED' ? colors.green
+                    : h.status === 'LATE' ? colors.amber
+                    : h.status === 'DEPARTED' ? colors.blue : colors.red
                 }]} />
-                <View style={styles.historyBody}>
-                  <Text style={styles.historyStatus}>{h.status}{h.late ? ' (Late)' : ''}</Text>
-                  <Text style={styles.historyTime}>{new Date(h.scannedAt).toLocaleDateString()} · {h.gate || '—'}</Text>
+                <View style={s.historyBody}>
+                  <Text style={s.historyStatus}>{h.status}{h.late ? ' (Late)' : ''}</Text>
+                  <Text style={s.historyTime}>{new Date(h.scannedAt).toLocaleDateString()} · {h.gate || '—'}</Text>
                 </View>
               </View>
             ))
@@ -159,36 +161,38 @@ export default function TeacherStudentProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.gray },
-  header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.white },
-  headerSub: { fontSize: 12, color: '#888', marginTop: 2 },
-  searchWrap: { padding: 14, paddingBottom: 0 },
-  searchInput: { backgroundColor: COLORS.white, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: COLORS.textPrimary, borderWidth: 1, borderColor: COLORS.border },
-  listScroll: { padding: 14 },
-  studentRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border, gap: 12 },
-  avatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
-  studentBody: { flex: 1 },
-  studentName: { fontSize: 14, fontWeight: '600', color: COLORS.textPrimary },
-  studentMeta: { fontSize: 11, color: COLORS.textSecondary, marginTop: 1 },
-  arrow: { fontSize: 20, color: '#ccc' },
-  emptyCard: { backgroundColor: COLORS.white, borderRadius: 10, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  emptyText: { fontSize: 13, color: COLORS.textSecondary },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 4 },
-  emptySub: { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center' },
-  detailScroll: { padding: 14 },
-  backLink: { fontSize: 14, color: COLORS.green, fontWeight: '600', marginBottom: 12 },
-  detailCard: { backgroundColor: COLORS.white, borderRadius: 10, padding: 20, alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: COLORS.border },
-  detailAvatar: { width: 64, height: 64, borderRadius: 8, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  detailAvatarText: { fontSize: 22, fontWeight: '700', color: COLORS.white },
-  detailName: { fontSize: 18, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 2 },
-  detailMeta: { fontSize: 13, color: COLORS.textSecondary },
-  sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
-  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 10, padding: 12, marginBottom: 6, borderWidth: 1, borderColor: COLORS.border, gap: 10 },
-  statusDot: { width: 10, height: 10, borderRadius: 5 },
-  historyBody: { flex: 1 },
-  historyStatus: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
-  historyTime: { fontSize: 11, color: COLORS.textSecondary, marginTop: 1 },
-});
+function styles(colors: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16, paddingHorizontal: 18 },
+    headerTitle: { fontSize: 20, fontWeight: '700', color: colors.white },
+    headerSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+    searchWrap: { padding: 14, paddingBottom: 0 },
+    searchInput: { backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border },
+    listScroll: { padding: 14 },
+    studentRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: colors.border, gap: 12 },
+    avatar: { width: 40, height: 40, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+    avatarText: { fontSize: 14, fontWeight: '700', color: colors.white },
+    studentBody: { flex: 1 },
+    studentName: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
+    studentMeta: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
+    arrow: { fontSize: 20, color: colors.textSecondary },
+    emptyCard: { backgroundColor: colors.card, borderRadius: 10, padding: 20, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+    emptyText: { fontSize: 13, color: colors.textSecondary },
+    emptyTitle: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, marginBottom: 4 },
+    emptySub: { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
+    detailScroll: { padding: 14 },
+    backLink: { fontSize: 14, color: colors.green, fontWeight: '600', marginBottom: 12 },
+    detailCard: { backgroundColor: colors.card, borderRadius: 10, padding: 20, alignItems: 'center', marginBottom: 16, borderWidth: 1, borderColor: colors.border },
+    detailAvatar: { width: 64, height: 64, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+    detailAvatarText: { fontSize: 22, fontWeight: '700', color: colors.white },
+    detailName: { fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginBottom: 2 },
+    detailMeta: { fontSize: 13, color: colors.textSecondary },
+    sectionLabel: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
+    historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 10, padding: 12, marginBottom: 6, borderWidth: 1, borderColor: colors.border, gap: 10 },
+    statusDot: { width: 10, height: 10, borderRadius: 5 },
+    historyBody: { flex: 1 },
+    historyStatus: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+    historyTime: { fontSize: 11, color: colors.textSecondary, marginTop: 1 },
+  });
+}

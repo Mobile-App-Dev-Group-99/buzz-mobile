@@ -1,4 +1,10 @@
 // BuzzApp v2 Design Tokens
+// Re-export from ThemeContext for backward compatibility
+// All screens should migrate to useTheme() for dark mode support
+
+export { lightColors as COLORS_LIGHT, darkColors as COLORS_DARK } from '../context/ThemeContext';
+
+// Default to light colors for backward compatibility during migration
 export const COLORS = {
   green: '#1D9E75',
   greenLight: '#E1F5EE',

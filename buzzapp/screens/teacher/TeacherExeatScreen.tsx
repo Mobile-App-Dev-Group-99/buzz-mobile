@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Modal } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { COLORS } from '../../src/constants/tokens';
+import { useTheme } from '../../src/context/ThemeContext';
 
 interface ExeatData {
   id: number;
@@ -27,6 +27,8 @@ interface ClassStudent {
 type FilterTab = 'PENDING' | 'APPROVED' | 'DENIED';
 
 export default function TeacherExeatScreen() {
+  const { colors } = useTheme();
+  const s = styles(colors);
   const [exeats, setExeats] = useState<ExeatData[]>([]);
   const [filter, setFilter] = useState<FilterTab>('PENDING');
   const [loading, setLoading] = useState(true);
@@ -110,9 +112,9 @@ export default function TeacherExeatScreen() {
   };
 
   const getStatusColor = (status: string) => {
-    if (status === 'APPROVED') return COLORS.green;
-    if (status === 'DENIED') return COLORS.red;
-    return COLORS.amber;
+    if (status === 'APPROVED') return colors.green;
+    if (status === 'DENIED') return colors.red;
+    return colors.amber;
   };
 
   const formatDate = (dateStr: string | null) => {
@@ -124,29 +126,29 @@ export default function TeacherExeatScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.root, { alignItems: 'center', justifyContent: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.green} />
+      <View style={[s.root, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator size="large" color={colors.green} />
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Text style={styles.headerTitle}>Exeats</Text>
-          <TouchableOpacity style={styles.createBtn} onPress={() => setShowCreate(true)}>
-            <Text style={styles.createBtnText}>+ New</Text>
+    <View style={s.root}>
+      <View style={s.header}>
+        <View style={s.headerTop}>
+          <Text style={s.headerTitle}>Exeats</Text>
+          <TouchableOpacity style={s.createBtn} onPress={() => setShowCreate(true)}>
+            <Text style={s.createBtnText}>+ New</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.filterRow}>
+        <View style={s.filterRow}>
           {(['PENDING', 'APPROVED', 'DENIED'] as FilterTab[]).map(tab => (
             <TouchableOpacity
               key={tab}
-              style={[styles.filterTab, filter === tab && styles.filterTabActive]}
+              style={[s.filterTab, filter === tab && s.filterTabActive]}
               onPress={() => setFilter(tab)}
             >
-              <Text style={[styles.filterText, filter === tab && styles.filterTextActive]}>
+              <Text style={[s.filterText, filter === tab && s.filterTextActive]}>
                 {tab} ({counts[tab]})
               </Text>
             </TouchableOpacity>
@@ -154,55 +156,55 @@ export default function TeacherExeatScreen() {
         </View>
       </View>
 
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView style={s.body} showsVerticalScrollIndicator={false}>
         {filtered.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <Text style={{ fontSize: 14, color: COLORS.textSecondary }}>
+            <Text style={{ fontSize: 14, color: colors.textSecondary }}>
               No {filter.toLowerCase()} exeats
             </Text>
           </View>
         ) : (
           filtered.map(exeat => (
-            <View key={exeat.id} style={styles.exeatCard}>
-              <View style={styles.exeatTop}>
-                <View style={styles.exeatStudent}>
-                  <View style={[styles.exeatAvatar, { backgroundColor: getStatusColor(exeat.status) }]}>
-                    <Text style={styles.exeatAvatarText}>
+            <View key={exeat.id} style={s.exeatCard}>
+              <View style={s.exeatTop}>
+                <View style={s.exeatStudent}>
+                  <View style={[s.exeatAvatar, { backgroundColor: getStatusColor(exeat.status) }]}>
+                    <Text style={s.exeatAvatarText}>
                       {(exeat.studentName?.[0] || '?').toUpperCase()}
                     </Text>
                   </View>
                   <View>
-                    <Text style={styles.exeatName}>{exeat.studentName}</Text>
-                    <Text style={styles.exeatClass}>{exeat.studentClass}</Text>
+                    <Text style={s.exeatName}>{exeat.studentName}</Text>
+                    <Text style={s.exeatClass}>{exeat.studentClass}</Text>
                   </View>
                 </View>
-                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(exeat.status) + '20' }]}>
-                  <Text style={[styles.statusText, { color: getStatusColor(exeat.status) }]}>{exeat.status}</Text>
+                <View style={[s.statusBadge, { backgroundColor: getStatusColor(exeat.status) + '20' }]}>
+                  <Text style={[s.statusText, { color: getStatusColor(exeat.status) }]}>{exeat.status}</Text>
                 </View>
               </View>
-              <Text style={styles.exeatReason}>{exeat.reason}</Text>
+              <Text style={s.exeatReason}>{exeat.reason}</Text>
               {exeat.expectedReturn && (
-                <Text style={styles.exeatMeta}>Expected return: {formatDate(exeat.expectedReturn)}</Text>
+                <Text style={s.exeatMeta}>Expected return: {formatDate(exeat.expectedReturn)}</Text>
               )}
-              <Text style={styles.exeatMeta}>Created: {formatDate(exeat.createdAt)}</Text>
+              <Text style={s.exeatMeta}>Created: {formatDate(exeat.createdAt)}</Text>
               {exeat.status === 'APPROVED' && exeat.approvedByName && (
-                <Text style={styles.exeatMeta}>Approved by: {exeat.approvedByName}</Text>
+                <Text style={s.exeatMeta}>Approved by: {exeat.approvedByName}</Text>
               )}
               {exeat.status === 'PENDING' && (
-                <View style={styles.actionRow}>
+                <View style={s.actionRow}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, styles.denyBtn, acting === exeat.id && { opacity: 0.5 }]}
+                    style={[s.actionBtn, s.denyBtn, acting === exeat.id && { opacity: 0.5 }]}
                     onPress={() => handleDeny(exeat.id)}
                     disabled={acting === exeat.id}
                   >
-                    <Text style={styles.denyBtnText}>✕ Deny</Text>
+                    <Text style={s.denyBtnText}>✕ Deny</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionBtn, styles.approveBtn, acting === exeat.id && { opacity: 0.5 }]}
+                    style={[s.actionBtn, s.approveBtn, acting === exeat.id && { opacity: 0.5 }]}
                     onPress={() => handleApprove(exeat.id)}
                     disabled={acting === exeat.id}
                   >
-                    <Text style={styles.approveBtnText}>✓ Approve</Text>
+                    <Text style={s.approveBtnText}>✓ Approve</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -213,58 +215,58 @@ export default function TeacherExeatScreen() {
       </ScrollView>
 
       <Modal visible={showCreate} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Create Exeat</Text>
+        <View style={s.modalOverlay}>
+          <View style={s.modalContent}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Create Exeat</Text>
               <TouchableOpacity onPress={() => setShowCreate(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+                <Text style={s.modalClose}>✕</Text>
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.fieldLabel}>Student</Text>
+              <Text style={s.fieldLabel}>Student</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
-                <View style={styles.studentPicker}>
-                  {students.map(s => (
+                <View style={s.studentPicker}>
+                  {students.map((stu) => (
                     <TouchableOpacity
-                      key={s.id}
-                      style={[styles.studentChip, selectedStudent === s.id && styles.studentChipActive]}
-                      onPress={() => setSelectedStudent(s.id)}
+                      key={stu.id}
+                      style={[s.studentChip, selectedStudent === stu.id && s.studentChipActive]}
+                      onPress={() => setSelectedStudent(stu.id)}
                     >
-                      <Text style={[styles.studentChipText, selectedStudent === s.id && styles.studentChipTextActive]}>
-                        {s.firstName} {s.lastName}
+                      <Text style={[s.studentChipText, selectedStudent === stu.id && s.studentChipTextActive]}>
+                        {stu.firstName} {stu.lastName}
                       </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               </ScrollView>
 
-              <Text style={styles.fieldLabel}>Reason</Text>
+              <Text style={s.fieldLabel}>Reason</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={reason}
                 onChangeText={setReason}
                 placeholder="Why is the student leaving?"
-                placeholderTextColor="#ccc"
+                placeholderTextColor={colors.textSecondary}
                 multiline
               />
 
-              <Text style={styles.fieldLabel}>Expected Return (optional)</Text>
+              <Text style={s.fieldLabel}>Expected Return (optional)</Text>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={expectedReturn}
                 onChangeText={setExpectedReturn}
                 placeholder="YYYY-MM-DDTHH:MM:SS"
-                placeholderTextColor="#ccc"
+                placeholderTextColor={colors.textSecondary}
               />
 
               <TouchableOpacity
-                style={[styles.submitBtn, creating && { opacity: 0.6 }]}
+                style={[s.submitBtn, creating && { opacity: 0.6 }]}
                 onPress={handleCreate}
                 disabled={creating}
               >
-                <Text style={styles.submitBtnText}>{creating ? 'Creating...' : 'Create Exeat'}</Text>
+                <Text style={s.submitBtnText}>{creating ? 'Creating...' : 'Create Exeat'}</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -274,54 +276,56 @@ export default function TeacherExeatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.gray },
-  header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 12, paddingHorizontal: 18 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.white },
-  createBtn: { backgroundColor: COLORS.green, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
-  createBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.white },
-  filterRow: { flexDirection: 'row', gap: 8 },
-  filterTab: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.08)' },
-  filterTabActive: { backgroundColor: COLORS.green },
-  filterText: { fontSize: 11, fontWeight: '600', color: '#aaa' },
-  filterTextActive: { color: COLORS.white },
-  body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
-  exeatCard: {
-    backgroundColor: COLORS.white, borderRadius: 10, padding: 14,
-    borderWidth: 1, borderColor: COLORS.border, marginBottom: 10,
-  },
-  exeatTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  exeatStudent: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  exeatAvatar: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  exeatAvatarText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
-  exeatName: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
-  exeatClass: { fontSize: 11, color: COLORS.textSecondary },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  statusText: { fontSize: 10, fontWeight: '700' },
-  exeatReason: { fontSize: 13, color: COLORS.textPrimary, marginBottom: 6 },
-  exeatMeta: { fontSize: 11, color: COLORS.textSecondary, marginBottom: 2 },
-  actionRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  actionBtn: { flex: 1, paddingVertical: 10, borderRadius: 6, alignItems: 'center' },
-  approveBtn: { backgroundColor: COLORS.greenLight },
-  approveBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.greenDark },
-  denyBtn: { backgroundColor: COLORS.redLight },
-  denyBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.red },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.white, borderTopLeftRadius: 10, borderTopRightRadius: 10, padding: 20, maxHeight: '80%' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
-  modalClose: { fontSize: 20, color: COLORS.textSecondary },
-  fieldLabel: { fontSize: 11, fontWeight: '700', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  studentPicker: { flexDirection: 'row', gap: 8 },
-  studentChip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: COLORS.gray, borderWidth: 1, borderColor: COLORS.border },
-  studentChipActive: { backgroundColor: COLORS.green, borderColor: COLORS.green },
-  studentChipText: { fontSize: 12, fontWeight: '500', color: COLORS.textPrimary },
-  studentChipTextActive: { color: COLORS.white },
-  input: {
-    borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 12,
-    fontSize: 13, color: COLORS.textPrimary, marginBottom: 14, minHeight: 44,
-  },
-  submitBtn: { backgroundColor: COLORS.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 20 },
-  submitBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.white },
-});
+function styles(colors: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 12, paddingHorizontal: 18 },
+    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    headerTitle: { fontSize: 18, fontWeight: '700', color: colors.white },
+    createBtn: { backgroundColor: colors.green, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
+    createBtnText: { fontSize: 12, fontWeight: '700', color: colors.white },
+    filterRow: { flexDirection: 'row', gap: 8 },
+    filterTab: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 6, backgroundColor: colors.inputBg },
+    filterTabActive: { backgroundColor: colors.green },
+    filterText: { fontSize: 11, fontWeight: '600', color: colors.textSecondary },
+    filterTextActive: { color: colors.white },
+    body: { flex: 1, paddingHorizontal: 14, paddingTop: 14 },
+    exeatCard: {
+      backgroundColor: colors.card, borderRadius: 10, padding: 14,
+      borderWidth: 1, borderColor: colors.border, marginBottom: 10,
+    },
+    exeatTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    exeatStudent: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    exeatAvatar: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+    exeatAvatarText: { fontSize: 14, fontWeight: '700', color: colors.white },
+    exeatName: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+    exeatClass: { fontSize: 11, color: colors.textSecondary },
+    statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+    statusText: { fontSize: 10, fontWeight: '700' },
+    exeatReason: { fontSize: 13, color: colors.textPrimary, marginBottom: 6 },
+    exeatMeta: { fontSize: 11, color: colors.textSecondary, marginBottom: 2 },
+    actionRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+    actionBtn: { flex: 1, paddingVertical: 10, borderRadius: 6, alignItems: 'center' },
+    approveBtn: { backgroundColor: colors.greenLight },
+    approveBtnText: { fontSize: 13, fontWeight: '700', color: colors.greenDark },
+    denyBtn: { backgroundColor: colors.redLight },
+    denyBtnText: { fontSize: 13, fontWeight: '700', color: colors.red },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+    modalContent: { backgroundColor: colors.card, borderTopLeftRadius: 10, borderTopRightRadius: 10, padding: 20, maxHeight: '80%' },
+    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    modalTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+    modalClose: { fontSize: 20, color: colors.textSecondary },
+    fieldLabel: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
+    studentPicker: { flexDirection: 'row', gap: 8 },
+    studentChip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border },
+    studentChipActive: { backgroundColor: colors.green, borderColor: colors.green },
+    studentChipText: { fontSize: 12, fontWeight: '500', color: colors.textPrimary },
+    studentChipTextActive: { color: colors.white },
+    input: {
+      borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12,
+      fontSize: 13, color: colors.textPrimary, marginBottom: 14, minHeight: 44, backgroundColor: colors.inputBg,
+    },
+    submitBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 20 },
+    submitBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
+  });
+}

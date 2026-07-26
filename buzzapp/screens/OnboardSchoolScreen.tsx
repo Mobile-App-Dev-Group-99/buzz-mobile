@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { authApi } from '../src/services/api';
-import { COLORS } from '../src/constants/tokens';
+import { useTheme } from '../src/context/ThemeContext';
 
 const AUTOFILL_PROPS = Platform.OS === 'ios'
   ? { textContentType: 'none' as const, autoComplete: 'off' as const }
@@ -17,12 +17,14 @@ const LEVELS = [
 ];
 
 export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (role: UserRole, name: string) => void; onBack?: () => void }) {
+  const { colors } = useTheme();
   const [schoolName, setSchoolName] = useState('');
   const [location, setLocation] = useState('');
   const [level, setLevel] = useState('');
   const [adminUsername, setAdminUsername] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -72,33 +74,35 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
     }
   }
 
+  const s = styles(colors);
+
   return (
     <KeyboardAvoidingView
-      style={styles.root}
+      style={s.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <View style={styles.headerTop}>
-            <View style={styles.logoRow}>
-              <View style={styles.logoMark}><Text style={styles.logoIcon}>B</Text></View>
-              <Text style={styles.logoText}>BuzzApp</Text>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+        <View style={s.header}>
+          <View style={s.headerTop}>
+            <View style={s.logoRow}>
+              <View style={s.logoMark}><Text style={s.logoIcon}>B</Text></View>
+              <Text style={s.logoText}>BuzzApp</Text>
             </View>
           </View>
-          <Text style={styles.title}>Onboard Your School</Text>
-          <Text style={styles.subtitle}>Set up your school and create the first admin account</Text>
+          <Text style={s.title}>Onboard Your School</Text>
+          <Text style={s.subtitle}>Set up your school and create the first admin account</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>SCHOOL INFORMATION</Text>
+        <View style={s.card}>
+          <Text style={s.sectionLabel}>SCHOOL INFORMATION</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>School Name</Text>
-            <View style={styles.inputWrap}>
+          <View style={s.inputGroup}>
+            <Text style={s.inputLabel}>School Name</Text>
+            <View style={s.inputWrap}>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="e.g. KNUST Senior High"
-                placeholderTextColor="#ccc"
+                placeholderTextColor={colors.textSecondary}
                 value={schoolName}
                 onChangeText={(t) => { setSchoolName(t); setError(''); }}
                 autoComplete="off"
@@ -107,13 +111,13 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Location</Text>
-            <View style={styles.inputWrap}>
+          <View style={s.inputGroup}>
+            <Text style={s.inputLabel}>Location</Text>
+            <View style={s.inputWrap}>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="e.g. Kumasi"
-                placeholderTextColor="#ccc"
+                placeholderTextColor={colors.textSecondary}
                 value={location}
                 onChangeText={(t) => { setLocation(t); setError(''); }}
                 autoComplete="off"
@@ -123,28 +127,28 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
             </View>
           </View>
 
-          <Text style={styles.sectionLabel}>SCHOOL LEVEL</Text>
-          <View style={styles.levelGrid}>
+          <Text style={s.sectionLabel}>SCHOOL LEVEL</Text>
+          <View style={s.levelGrid}>
             {LEVELS.map(l => (
               <TouchableOpacity
                 key={l.id}
-                style={[styles.levelCard, level === l.id && styles.levelCardActive]}
+                style={[s.levelCard, level === l.id && s.levelCardActive]}
                 onPress={() => { setLevel(l.id); setError(''); }}
               >
-                <Text style={[styles.levelLabel, level === l.id && styles.levelLabelActive]}>{l.label}</Text>
+                <Text style={[s.levelLabel, level === l.id && s.levelLabelActive]}>{l.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <Text style={styles.sectionLabel}>ADMIN ACCOUNT</Text>
+          <Text style={s.sectionLabel}>ADMIN ACCOUNT</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Username</Text>
-            <View style={styles.inputWrap}>
+          <View style={s.inputGroup}>
+            <Text style={s.inputLabel}>Username</Text>
+            <View style={s.inputWrap}>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="Your admin username"
-                placeholderTextColor="#ccc"
+                placeholderTextColor={colors.textSecondary}
                 autoCapitalize="none"
                 value={adminUsername}
                 onChangeText={(t) => { setAdminUsername(t); setError(''); }}
@@ -155,13 +159,13 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Email Address</Text>
-            <View style={styles.inputWrap}>
+          <View style={s.inputGroup}>
+            <Text style={s.inputLabel}>Email Address</Text>
+            <View style={s.inputWrap}>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="admin@school.edu.gh"
-                placeholderTextColor="#ccc"
+                placeholderTextColor={colors.textSecondary}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={adminEmail}
@@ -173,90 +177,95 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Password</Text>
-            <View style={styles.inputWrap}>
+          <View style={s.inputGroup}>
+            <Text style={s.inputLabel}>Password</Text>
+            <View style={s.inputWrap}>
               <TextInput
-                style={styles.input}
+                style={s.input}
                 placeholder="Create a strong password"
-                placeholderTextColor="#ccc"
-                secureTextEntry
+                placeholderTextColor={colors.textSecondary}
+                secureTextEntry={!showPassword}
                 value={adminPassword}
                 onChangeText={(t) => { setAdminPassword(t); setError(''); }}
                 autoComplete="new-password"
                 textContentType="newPassword"
                 importantForAutofill="yes"
               />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.green }}>{showPassword ? 'Hide' : 'Show'}</Text>
+              </TouchableOpacity>
             </View>
           </View>
 
           {error !== '' && (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
+            <View style={s.errorBox}>
+              <Text style={s.errorText}>{error}</Text>
             </View>
           )}
 
           {submitted ? (
-            <View style={styles.successCard}>
-              <Text style={styles.successIcon}>✅</Text>
-              <Text style={styles.successTitle}>School Onboarded!</Text>
-              <Text style={styles.successSub}>Setting up your admin dashboard...</Text>
+            <View style={s.successCard}>
+              <Text style={s.successIcon}>✅</Text>
+              <Text style={s.successTitle}>School Onboarded!</Text>
+              <Text style={s.successSub}>Setting up your admin dashboard...</Text>
             </View>
           ) : (
             <TouchableOpacity
-              style={[styles.submitBtn, !allFilled && styles.submitBtnDisabled]}
+              style={[s.submitBtn, !allFilled && s.submitBtnDisabled]}
               onPress={handleSubmit}
               disabled={!allFilled || loading}
             >
-              <Text style={styles.submitBtnText}>{loading ? 'Setting up...' : 'Onboard School'}</Text>
+              <Text style={s.submitBtnText}>{loading ? 'Setting up...' : 'Onboard School'}</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        <TouchableOpacity style={styles.backLink} onPress={onBack}>
-          <Text style={styles.backText}>← Back to Sign In</Text>
+        <TouchableOpacity style={s.backLink} onPress={onBack}>
+          <Text style={s.backText}>← Back to Sign In</Text>
         </TouchableOpacity>
 
-        <Text style={styles.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026 · KNUST</Text>
+        <Text style={s.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026 · KNUST</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.dark },
-  scroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
-  header: { backgroundColor: COLORS.dark, paddingTop: 50, paddingBottom: 16 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logoMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: COLORS.green, alignItems: 'center', justifyContent: 'center' },
-  logoIcon: { fontSize: 14 },
-  logoText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
-  title: { fontSize: 22, fontWeight: '700', color: COLORS.white, marginBottom: 4 },
-  subtitle: { fontSize: 13, color: '#666' },
-  card: { backgroundColor: COLORS.white, borderRadius: 10, padding: 24, marginBottom: 16, borderWidth: 1, borderColor: COLORS.border },
-  sectionLabel: { fontSize: 10, fontWeight: '700', color: '#bbb', letterSpacing: 0.6, marginBottom: 8, marginTop: 8, marginLeft: 4 },
-  inputGroup: { marginBottom: 16 },
-  inputLabel: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, backgroundColor: COLORS.gray, gap: 8 },
-  inputIcon: { fontSize: 16 },
-  input: { flex: 1, fontSize: 14, color: COLORS.textPrimary },
-  levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  levelCard: { flex: 1, minWidth: '28%', backgroundColor: COLORS.white, borderRadius: 10, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
-  levelCardActive: { borderColor: COLORS.green, backgroundColor: COLORS.greenLight },
-  levelIcon: { fontSize: 24, marginBottom: 6 },
-  levelLabel: { fontSize: 12, fontWeight: '500', color: COLORS.textPrimary, textAlign: 'center' },
-  levelLabelActive: { color: COLORS.greenDark, fontWeight: '600' },
-  errorBox: { backgroundColor: COLORS.redLight, borderRadius: 10, padding: 12, marginBottom: 16 },
-  errorText: { fontSize: 12, color: COLORS.red, fontWeight: '500' },
-  submitBtn: { backgroundColor: COLORS.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 16 },
-  submitBtnDisabled: { backgroundColor: '#ccc' },
-  submitBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.white },
-  successCard: { backgroundColor: COLORS.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 8, marginBottom: 16 },
-  successIcon: { fontSize: 48, marginBottom: 12 },
-  successTitle: { fontSize: 18, fontWeight: '700', color: COLORS.greenDark, marginBottom: 8 },
-  successSub: { fontSize: 13, color: COLORS.greenDark, textAlign: 'center', lineHeight: 20 },
-  backLink: { alignItems: 'center', marginBottom: 16 },
-  backText: { fontSize: 13, color: COLORS.green, fontWeight: '600' },
-  version: { fontSize: 10, color: '#444', textAlign: 'center' },
-});
+function styles(colors: any) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.headerBg },
+    scroll: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 40 },
+    header: { backgroundColor: colors.headerBg, paddingTop: 50, paddingBottom: 16 },
+    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    logoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    logoMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+    logoIcon: { fontSize: 14 },
+    logoText: { fontSize: 16, fontWeight: '600', color: colors.white },
+    title: { fontSize: 22, fontWeight: '700', color: colors.white, marginBottom: 4 },
+    subtitle: { fontSize: 13, color: colors.textSecondary },
+    card: { backgroundColor: colors.card, borderRadius: 10, padding: 24, marginBottom: 16, borderWidth: 1, borderColor: colors.border },
+    sectionLabel: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: 8, marginTop: 8, marginLeft: 4 },
+    inputGroup: { marginBottom: 16 },
+    inputLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
+    inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, backgroundColor: colors.inputBg, gap: 8 },
+    inputIcon: { fontSize: 16 },
+    input: { flex: 1, fontSize: 14, color: colors.textPrimary },
+    levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+    levelCard: { flex: 1, minWidth: '28%', backgroundColor: colors.card, borderRadius: 10, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+    levelCardActive: { borderColor: colors.green, backgroundColor: colors.greenLight },
+    levelIcon: { fontSize: 24, marginBottom: 6 },
+    levelLabel: { fontSize: 12, fontWeight: '500', color: colors.textPrimary, textAlign: 'center' },
+    levelLabelActive: { color: colors.greenDark, fontWeight: '600' },
+    errorBox: { backgroundColor: colors.redLight, borderRadius: 10, padding: 12, marginBottom: 16 },
+    errorText: { fontSize: 12, color: colors.red, fontWeight: '500' },
+    submitBtn: { backgroundColor: colors.green, borderRadius: 6, padding: 16, alignItems: 'center', marginBottom: 16 },
+    submitBtnDisabled: { backgroundColor: colors.border },
+    submitBtnText: { fontSize: 15, fontWeight: '700', color: colors.white },
+    successCard: { backgroundColor: colors.greenLight, borderRadius: 16, padding: 24, alignItems: 'center', marginTop: 8, marginBottom: 16 },
+    successIcon: { fontSize: 48, marginBottom: 12 },
+    successTitle: { fontSize: 18, fontWeight: '700', color: colors.greenDark, marginBottom: 8 },
+    successSub: { fontSize: 13, color: colors.greenDark, textAlign: 'center', lineHeight: 20 },
+    backLink: { alignItems: 'center', marginBottom: 16 },
+    backText: { fontSize: 13, color: colors.green, fontWeight: '600' },
+    version: { fontSize: 10, color: colors.textSecondary, textAlign: 'center' },
+  });
+}
