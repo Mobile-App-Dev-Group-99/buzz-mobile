@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,11 +31,14 @@ import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScre
 import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
 import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
 import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
+import AdminReportsScreen from './screens/admin/AdminReportsScreen';
 import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
+import { BOTTOM_NAV_CLEARANCE } from './src/context/ThemeContext';
 
 type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
 interface LoggedInUser { role: UserRole; name: string; }
 const Tab = createBottomTabNavigator();
+const AdminStack = createNativeStackNavigator();
 
 // ─── Floating Pill Tab Bar ───
 function FloatingTabBar({ state, navigation, colors }: any) {
@@ -79,6 +83,7 @@ function getTabIcon(name: string, focused: boolean): keyof typeof Ionicons.glyph
     'Results': ['bar-chart-outline', 'bar-chart'],
     'Messages': ['mail-outline', 'mail'],
     'Actions': ['apps-outline', 'apps'],
+    'Reports': ['stats-chart-outline', 'stats-chart'],
   };
   const pair = map[name] || ['ellipse-outline', 'ellipse'];
   return focused ? pair[1] : pair[0];
@@ -119,6 +124,26 @@ function ThemedTabNavigator({ children }: { children: React.ReactNode }) {
 function ThemedScreen({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
   return <View style={{ flex: 1, backgroundColor: colors.bgApp }}>{children}<StatusBar style={colors.statusBar} /></View>;
+}
+
+// ─── Admin Actions Stack (sub-screens pushed from Actions tab) ───
+function AdminActionsStack() {
+  const { colors } = useTheme();
+  return (
+    <AdminStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bgApp },
+        animation: 'slide_from_right',
+      }}
+    >
+      <AdminStack.Screen name="ActionsHome" component={AdminActionsScreen} />
+      <AdminStack.Screen name="RegisterStudent" component={AdminRegisterStudentScreen} />
+      <AdminStack.Screen name="RegisterParent" component={AdminRegisterParentScreen} />
+      <AdminStack.Screen name="RegisterTeacher" component={AdminRegisterTeacherScreen} />
+      <AdminStack.Screen name="AssignClass" component={AdminAssignTeacherScreen} />
+    </AdminStack.Navigator>
+  );
 }
 
 // ─── Parent HomeScreen (inline) ───
@@ -261,7 +286,7 @@ function HomeScreen() {
             })}
           </View>
         </View>
-        <View style={{ height: 100 }} />
+        <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
       </ScrollView>
     </View>
   );
@@ -364,12 +389,9 @@ function AppInner() {
     <ThemedTabNavigator>
       <Tab.Screen name="Dashboard" component={AdminDashboardScreen} />
       <Tab.Screen name="Students" component={AdminStudentsScreen} />
-      <Tab.Screen name="Actions" component={AdminActionsScreen} />
+      <Tab.Screen name="Actions" component={AdminActionsStack} />
+      <Tab.Screen name="Reports" component={AdminReportsScreen} />
       <Tab.Screen name="Profile">{() => <AdminProfileScreen onLogout={handleLogout} />}</Tab.Screen>
-      <Tab.Screen name="RegisterStudent" component={AdminRegisterStudentScreen} options={{ tabBarButton: () => null }} />
-      <Tab.Screen name="RegisterParent" component={AdminRegisterParentScreen} options={{ tabBarButton: () => null }} />
-      <Tab.Screen name="RegisterTeacher" component={AdminRegisterTeacherScreen} options={{ tabBarButton: () => null }} />
-      <Tab.Screen name="AssignClass" component={AdminAssignTeacherScreen} options={{ tabBarButton: () => null }} />
     </ThemedTabNavigator>
   );
 

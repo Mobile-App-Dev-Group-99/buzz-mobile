@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton, Chip } from '../../src/components/UIComponents';
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
@@ -18,6 +19,7 @@ const TYPES = [
 
 export default function AdminRegisterStudentScreen() {
   const { colors } = useTheme();
+  const navigation = useNavigation<any>();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -75,8 +77,8 @@ export default function AdminRegisterStudentScreen() {
       <ScreenHeader
         title="Register Student"
         subtitle="Add a new student to the system"
-        rightIcon="notifications-outline"
-        onRightPress={() => {}}
+        leftIcon="arrow-back"
+        onLeftPress={() => navigation.goBack()}
       />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -206,7 +208,7 @@ export default function AdminRegisterStudentScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: SPACING.lg },
+  scroll: { padding: SPACING.lg, paddingBottom: BOTTOM_NAV_CLEARANCE },
   cardPad: { padding: SPACING.xl },
   sectionLabel: {
     fontSize: FONT.xs,

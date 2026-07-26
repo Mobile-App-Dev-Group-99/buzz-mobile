@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { safetyApi } from '../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 
 function getIconConfig(type: string) {
@@ -64,7 +64,7 @@ export default function NotificationsScreen() {
         <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>All alerts</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
         {loading ? (
           <ActivityIndicator size="large" color={colors.dark} style={{ marginTop: 40 }} />
         ) : grouped.length === 0 ? (

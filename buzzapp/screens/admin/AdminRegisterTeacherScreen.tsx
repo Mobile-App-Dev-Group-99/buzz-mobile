@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { authApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton } from '../../src/components/UIComponents';
 
 export default function AdminRegisterTeacherScreen() {
   const { colors } = useTheme();
+  const navigation = useNavigation<any>();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,8 +61,8 @@ export default function AdminRegisterTeacherScreen() {
       <ScreenHeader
         title="Register Teacher"
         subtitle="Add a new teacher account"
-        rightIcon="notifications-outline"
-        onRightPress={() => {}}
+        leftIcon="arrow-back"
+        onLeftPress={() => navigation.goBack()}
       />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -123,7 +125,7 @@ export default function AdminRegisterTeacherScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: SPACING.lg },
+  scroll: { padding: SPACING.lg, paddingBottom: BOTTOM_NAV_CLEARANCE },
   cardPad: { padding: SPACING.xl },
   sectionLabel: {
     fontSize: FONT.xs,

@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
 import { ScreenHeader, ActionCard } from '../../src/components/UIComponents';
+import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 const SCREEN_MAP: Record<string, string> = {
   student: 'RegisterStudent',
@@ -47,6 +48,7 @@ export default function AdminActionsScreen() {
             </View>
           ))}
         </View>
+        <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
       </ScrollView>
     </View>
   );

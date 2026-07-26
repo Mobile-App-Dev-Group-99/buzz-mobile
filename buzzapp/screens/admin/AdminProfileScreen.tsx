@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { attendanceApi, authApi } from '../../src/services/api';
 import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
 import { ScreenHeader, Card, ListItem, PrimaryButton, Avatar, Badge } from '../../src/components/UIComponents';
+import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
@@ -170,7 +171,7 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         </Card>
 
         <Text style={[styles.version, { color: colors.textMuted }]}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
-        <View style={{ height: 40 }} />
+        <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
       </ScrollView>
 
       <Modal visible={showPasswordModal} transparent animationType="fade">

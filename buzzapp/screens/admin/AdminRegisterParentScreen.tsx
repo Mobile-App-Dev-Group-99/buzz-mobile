@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton, Chip } from '../../src/components/UIComponents';
 
 interface Student {
@@ -14,6 +15,7 @@ interface Student {
 
 export default function AdminRegisterParentScreen() {
   const { colors } = useTheme();
+  const navigation = useNavigation<any>();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -95,8 +97,8 @@ export default function AdminRegisterParentScreen() {
       <ScreenHeader
         title="Register Parent"
         subtitle="Add a parent and link to students"
-        rightIcon="notifications-outline"
-        onRightPress={() => {}}
+        leftIcon="arrow-back"
+        onLeftPress={() => navigation.goBack()}
       />
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -209,7 +211,7 @@ export default function AdminRegisterParentScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { padding: SPACING.lg },
+  scroll: { padding: SPACING.lg, paddingBottom: BOTTOM_NAV_CLEARANCE },
   cardPad: { padding: SPACING.xl },
   sectionLabel: {
     fontSize: FONT.xs,

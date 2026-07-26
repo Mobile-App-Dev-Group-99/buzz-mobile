@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 
 interface StudentAttendance {
@@ -35,11 +35,14 @@ export default function TeacherStudentProfileScreen() {
         const classRes = await attendanceApi.get('/api/teacher/me/class');
         if (classRes.data.assigned && classRes.data.className) {
           setMyClass(classRes.data.className);
-          const studentsRes = await attendanceApi.get(`/api/attendance/class/${encodeURIComponent(classRes.data.className)}/today`);
-          const allRes = await attendanceApi.get('/api/admin/students');
-          const allList = Array.isArray(allRes.data) ? allRes.data : (allRes.data?.content || []);
-          const classStudents = allList.filter((s: StudentInfo) => s.className === classRes.data.className);
-          setStudents(classStudents);
+          const studentsRes = await attendanceApi.get(`/api/attendance/class/${encodeURIComponent(classRes.data.className)}/roster`);
+          const rosterList = Array.isArray(studentsRes.data) ? studentsRes.data : [];
+          setStudents(rosterList.map((s: any) => ({
+            id: s.id,
+            firstName: s.firstName,
+            lastName: s.lastName,
+            className: s.className,
+          })));
         }
       } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
@@ -129,7 +132,7 @@ export default function TeacherStudentProfileScreen() {
             </View>
           </View>
 
-          <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
             {filtered.map((stu) => {
               const avatarColors = getAvatarColor(stu.firstName);
               return (
@@ -154,7 +157,7 @@ export default function TeacherStudentProfileScreen() {
           </ScrollView>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
           <TouchableOpacity onPress={() => setSelectedStudent(null)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: SPACING.lg }}>
             <Ionicons name="chevron-back" size={18} color={colors.dark} />
             <Text style={{ fontSize: FONT.sm, color: colors.dark, fontWeight: '600' }}>Back to list</Text>

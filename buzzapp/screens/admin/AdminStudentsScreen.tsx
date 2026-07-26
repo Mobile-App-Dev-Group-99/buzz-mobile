@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi, adminApi } from '../../src/services/api';
 import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
 import { ScreenHeader, EmptyState, Avatar, Badge } from '../../src/components/UIComponents';
+import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 interface Student {
   id: number;
@@ -121,7 +122,7 @@ export default function AdminStudentsScreen() {
               subtitle="Register students from the Actions tab."
             />
           }
-          ListFooterComponent={<View style={{ height: 30 }} />}
+          ListFooterComponent={<View style={{ height: BOTTOM_NAV_CLEARANCE }} />}
         />
       )}
     </View>

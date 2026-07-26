@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Modal } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 
 interface ExeatData {
@@ -49,8 +49,14 @@ export default function TeacherExeatScreen() {
       setExeats(exeatRes.data || []);
 
       if (classRes.data?.className) {
-        const studentsRes = await attendanceApi.get(`/api/admin/students/class/${classRes.data.className}`);
-        setStudents(studentsRes.data || []);
+        const studentsRes = await attendanceApi.get(`/api/attendance/class/${encodeURIComponent(classRes.data.className)}/roster`);
+        const rosterList = Array.isArray(studentsRes.data) ? studentsRes.data : [];
+        setStudents(rosterList.map((s: any) => ({
+          id: s.id,
+          firstName: s.firstName,
+          lastName: s.lastName,
+          className: s.className,
+        })));
       }
     } catch (e) { console.warn('Failed:', e); }
     setLoading(false);
@@ -174,7 +180,7 @@ export default function TeacherExeatScreen() {
         </View>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
         {filtered.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 60 }}>
             <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md }}>

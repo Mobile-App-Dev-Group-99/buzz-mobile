@@ -190,6 +190,9 @@ export const FONT = {
   hero: 32,
 } as const;
 
+// ─── Bottom nav clearance (for scrollable screens) ───
+export const BOTTOM_NAV_CLEARANCE = 100;
+
 // ─── Shadows ───
 export function shadowStyle(colors: ThemeColors, elevation: 'sm' | 'md' | 'lg' = 'md') {
   if (Platform.OS === 'android') {

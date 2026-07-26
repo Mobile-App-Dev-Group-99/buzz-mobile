@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 
 interface RosterStudent {
@@ -117,8 +117,15 @@ export default function TeacherHomeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
-        <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>{className}</Text>
-        <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Class Roster · {roster.length} students</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View>
+            <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>{className}</Text>
+            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Class Roster · {roster.length} students</Text>
+          </View>
+          <View style={{ width: 40, height: 40, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="finger-print" size={22} color={ACCENT.green.color} />
+          </View>
+        </View>
       </View>
 
       <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.lg }}>
@@ -188,7 +195,7 @@ export default function TeacherHomeScreen() {
             </View>
           );
         }}
-        contentContainerStyle={{ paddingTop: SPACING.sm, paddingBottom: 30 }}
+        contentContainerStyle={{ paddingTop: SPACING.sm, paddingBottom: BOTTOM_NAV_CLEARANCE }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.dark} />}
         ListEmptyComponent={

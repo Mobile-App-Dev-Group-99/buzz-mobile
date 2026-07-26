@@ -69,9 +69,6 @@ const cardStyles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: RADIUS.xxl,
     padding: SPACING.xl,
-    flex: 1,
-    minHeight: 180,
-    justifyContent: 'space-between',
   },
   title: { fontSize: FONT.lg, fontWeight: '700', marginTop: SPACING.md },
   subtitle: { fontSize: FONT.sm, marginTop: SPACING.xs, lineHeight: 18 },
@@ -119,7 +116,6 @@ export function StatCard({
 
 const statStyles = StyleSheet.create({
   card: {
-    flex: 1,
     borderRadius: RADIUS.xxl,
     padding: SPACING.xl,
     borderWidth: 1,
@@ -223,30 +219,42 @@ export function ScreenHeader({
   subtitle,
   rightIcon,
   onRightPress,
+  leftIcon,
+  onLeftPress,
 }: {
   title: string;
   subtitle?: string;
   rightIcon?: keyof typeof Ionicons.glyphMap;
   onRightPress?: () => void;
+  leftIcon?: keyof typeof Ionicons.glyphMap;
+  onLeftPress?: () => void;
 }) {
   const { colors } = useTheme();
   return (
     <View style={hdrStyles.wrap}>
-      <View style={hdrStyles.textWrap}>
-        <Text style={[hdrStyles.title, { color: colors.textPrimary }]}>{title}</Text>
-        {subtitle && <Text style={[hdrStyles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>}
+      <View style={hdrStyles.row}>
+        {leftIcon && onLeftPress && (
+          <TouchableOpacity style={[hdrStyles.iconBtn, { backgroundColor: colors.bgInput }]} onPress={onLeftPress}>
+            <Ionicons name={leftIcon} size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+        )}
+        <View style={hdrStyles.textWrap}>
+          <Text style={[hdrStyles.title, { color: colors.textPrimary }]}>{title}</Text>
+          {subtitle && <Text style={[hdrStyles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>}
+        </View>
+        {rightIcon && onRightPress && (
+          <TouchableOpacity style={[hdrStyles.iconBtn, { backgroundColor: colors.bgInput }]} onPress={onRightPress}>
+            <Ionicons name={rightIcon} size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+        )}
       </View>
-      {rightIcon && onRightPress && (
-        <TouchableOpacity style={[hdrStyles.iconBtn, { backgroundColor: colors.bgInput }]} onPress={onRightPress}>
-          <Ionicons name={rightIcon} size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-      )}
     </View>
   );
 }
 
 const hdrStyles = StyleSheet.create({
-  wrap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg },
+  wrap: { paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   textWrap: { flex: 1 },
   title: { fontSize: FONT.title, fontWeight: '700', letterSpacing: -0.5 },
   subtitle: { fontSize: FONT.sm, marginTop: SPACING.xs },

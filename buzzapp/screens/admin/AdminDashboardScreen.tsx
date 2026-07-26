@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
 import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
 import { StatCard, ScreenHeader } from '../../src/components/UIComponents';
+import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 export default function AdminDashboardScreen() {
   const { colors } = useTheme();
@@ -115,7 +116,7 @@ export default function AdminDashboardScreen() {
             )}
           </>
         )}
-        <View style={{ height: 40 }} />
+        <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
       </ScrollView>
     </View>
   );

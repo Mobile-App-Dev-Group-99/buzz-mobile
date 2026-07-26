@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { ScreenHeader, Card, PrimaryButton, Chip, EmptyState } from '../../src/components/UIComponents';
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
@@ -10,6 +11,7 @@ const CLASSES = ['A', 'B', 'C'];
 
 export default function AdminAssignTeacherScreen() {
   const { colors } = useTheme();
+  const navigation = useNavigation<any>();
   const [teachers, setTeachers] = useState<any[]>([]);
   const [assignments, setAssignments] = useState<Record<number, string>>({});
   const [selectedTeacher, setSelectedTeacher] = useState<number | null>(null);
@@ -77,8 +79,8 @@ export default function AdminAssignTeacherScreen() {
       <ScreenHeader
         title="Assign Class"
         subtitle="Link teachers to their class assignments"
-        rightIcon="notifications-outline"
-        onRightPress={() => {}}
+        leftIcon="arrow-back"
+        onLeftPress={() => navigation.goBack()}
       />
 
       <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
@@ -167,7 +169,7 @@ export default function AdminAssignTeacherScreen() {
           </>
         )}
 
-        <View style={{ height: 40 }} />
+        <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
       </ScrollView>
     </View>
   );

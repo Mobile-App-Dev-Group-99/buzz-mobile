@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
+import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => void }) {
@@ -25,8 +25,8 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
         const data = classRes.data;
         setClassName(data.className || '');
         if (data.className) {
-          const stuRes = await attendanceApi.get(`/api/admin/students/class/${data.className}`);
-          setStudentCount((stuRes.data || []).length);
+          const stuRes = await attendanceApi.get(`/api/attendance/class/${encodeURIComponent(data.className)}/roster`);
+          setStudentCount(Array.isArray(stuRes.data) ? stuRes.data.length : 0);
         }
       } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
@@ -66,7 +66,7 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
           <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Profile</Text>
         </View>
