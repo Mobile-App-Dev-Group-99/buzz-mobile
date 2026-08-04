@@ -37,7 +37,7 @@ function cacheKey(config: AxiosRequestConfig): string {
 }
 
 function makeClient(baseURL: string): AxiosInstance {
-  const client = axios.create({ baseURL, timeout: 60000 });
+  const client = axios.create({ baseURL, timeout: 180000 });
 
   client.interceptors.request.use(async (config) => {
     const token = await SecureStore.getItemAsync('jwt_token');

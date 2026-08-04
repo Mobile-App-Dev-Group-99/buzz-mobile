@@ -1,0 +1,16 @@
+diff --git a/node_modules/react-native/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js b/node_modules/react-native/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js
+index 63701e7..404f8ed 100644
+--- a/node_modules/react-native/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js
++++ b/node_modules/react-native/Libraries/Utilities/deepFreezeAndThrowOnMutationInDev.js
+@@ -30,6 +30,11 @@
+ function deepFreezeAndThrowOnMutationInDev<T: {...} | Array<mixed>>(
+   object: T,
+ ): T {
++  // Disabled dev freeze: React 19 Fabric deep-freezes prop values, which
++  // conflicts with react-native-reanimated mutating its internal
++  // styleUpdaterContainer.current -> throwOnImmutableMutation crash.
++  // See software-mansion/react-native-reanimated#8295.
++  return object;
+   if (__DEV__) {
+     if (
+       typeof object !== 'object' ||
