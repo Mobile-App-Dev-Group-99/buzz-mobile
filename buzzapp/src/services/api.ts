@@ -92,6 +92,10 @@ export const biometricApi = {
     attendanceApi.post('/api/biometric/register', { studentId, template, slotId }),
 };
 
+export const selfService = {
+  checkIn: () => attendanceApi.post('/api/attendance/self-checkin'),
+};
+
 export const adminApi = {
   getStudents: (page = 0, size = 50) => attendanceApi.get(`/api/admin/students?page=${page}&size=${size}`),
   createStudent: (data: any) => attendanceApi.post('/api/admin/student', data),
