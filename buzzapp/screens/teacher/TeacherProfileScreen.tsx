@@ -1,9 +1,19 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Text, View, ActivityIndicator, Alert } from 'react-native';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { Ionicons } from '@expo/vector-icons';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import {
+  AuroraBackground,
+  ScreenHeader,
+  GlassCard,
+  AnimatedIcon,
+  Avatar,
+  ListItem,
+  PrimaryButton,
+  resolveIcon,
+} from '../../src/components/UIComponents';
 
 export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
@@ -34,7 +44,6 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
   }, []);
 
   const name = username || email.split('@')[0] || 'Teacher';
-  const initials = name.split(/[.\s]/).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
 
   const cycleTheme = () => {
     const next = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : 'system';
@@ -43,22 +52,23 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
 
   const themeLabel = mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark';
 
-  const menuItems = [
-    { icon: 'mail-outline' as const, title: 'Email', sub: email || '—', onPress: undefined },
-    { icon: 'person-outline' as const, title: 'Username', sub: username || '—', onPress: undefined },
+  const accountItems = [
+    { icon: 'mail', title: 'Email', sub: email || '\u2014', onPress: undefined as (() => void) | undefined },
+    { icon: 'person', title: 'Username', sub: username || '\u2014', onPress: undefined as (() => void) | undefined },
   ];
 
   const settingsItems = [
-    { icon: 'color-palette-outline' as const, title: 'Theme', sub: `Currently: ${themeLabel}`, onPress: cycleTheme },
-    { icon: 'notifications-outline' as const, title: 'Notification Settings', sub: 'Manage alert preferences', onPress: undefined },
-    { icon: 'lock-closed-outline' as const, title: 'Change Password', sub: 'Update your password', onPress: undefined },
-    { icon: 'help-circle-outline' as const, title: 'Help & Support', sub: 'Contact school admin', onPress: undefined },
-    { icon: 'document-text-outline' as const, title: 'Terms & Privacy Policy', sub: 'Read our policies', onPress: undefined },
+    { icon: 'settings', title: 'Theme', sub: `Currently: ${themeLabel}`, onPress: cycleTheme },
+    { icon: 'notifications', title: 'Notification Settings', sub: 'Manage alert preferences', onPress: () => Alert.alert('Notification Settings', 'This feature will be available in a future update.') },
+    { icon: 'shield', title: 'Change Password', sub: 'Update your password', onPress: () => Alert.alert('Change Password', 'This feature will be available in a future update.') },
+    { icon: 'alert-circle', title: 'Help & Support', sub: 'Contact school admin', onPress: () => Alert.alert('Help & Support', 'This feature will be available in a future update.') },
+    { icon: 'document-text', title: 'Terms & Privacy Policy', sub: 'Read our policies', onPress: () => Alert.alert('Terms & Privacy Policy', 'This feature will be available in a future update.') },
   ];
 
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <AuroraBackground />
         <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
@@ -66,95 +76,83 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
-          <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Profile</Text>
+      <AuroraBackground />
+
+      <TabBarAwareScrollView contentContainerStyle={{ paddingBottom: BOTTOM_NAV_CLEARANCE }}>
+        <View style={{ backgroundColor: colors.bgScreenSurface }}>
+          <ScreenHeader title="Profile" />
         </View>
 
         <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.xl }}>
-          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, alignItems: 'center', ...shadowStyle(colors, 'md') }}>
+          <GlassCard style={{ alignItems: 'center' }}>
             <View style={{ position: 'relative', marginBottom: SPACING.lg }}>
-              <View style={{ width: 80, height: 80, borderRadius: RADIUS.xxl, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: FONT.xxl, fontWeight: '700', color: ACCENT.green.color }}>{initials || '?'}</Text>
-              </View>
-              <View style={{ position: 'absolute', bottom: -2, right: -2, width: 26, height: 26, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.color, borderWidth: 3, borderColor: colors.bgCard, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+              <Avatar name={name} size={80} color={CATEGORY.positive.tintBg} />
+              <View style={{ position: 'absolute', bottom: -2, right: -2, width: 26, height: 26, borderRadius: RADIUS.sm, backgroundColor: CATEGORY.positive.icon, borderWidth: 3, borderColor: colors.glassBg, alignItems: 'center', justifyContent: 'center' }}>
+                {(() => { const Ic = resolveIcon('checkmark'); return <Ic size={12} color="#FFFFFF" />; })()}
               </View>
             </View>
             <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 }}>{name}</Text>
             <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginBottom: SPACING.xl }}>{email}</Text>
 
             <View style={{ flexDirection: 'row', width: '100%', gap: SPACING.sm }}>
-              {[
-                { val: studentCount || '—', label: 'Students', bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'people-outline' as const },
-                { val: className || '—', label: 'My Class', bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'school-outline' as const },
-              ].map((stat, i) => (
-                <View key={i} style={{ flex: 1, backgroundColor: stat.bg, borderRadius: RADIUS.lg, padding: SPACING.md, alignItems: 'center' }}>
-                  <Ionicons name={stat.icon} size={18} color={stat.color} style={{ marginBottom: 6 }} />
-                  <Text style={{ fontSize: FONT.md, fontWeight: '700', color: stat.color }}>{stat.val}</Text>
-                  <Text style={{ fontSize: FONT.xs, color: stat.color, opacity: 0.8, marginTop: 2 }}>{stat.label}</Text>
-                </View>
-              ))}
+              <GlassCard category="positive" style={{ flex: 1 }}>
+                <AnimatedIcon iconName="people" category="positive" containerSize={36} containerRadius={RADIUS.sm} size={18} showGlow={false} showFloat={false} />
+                <Text style={{ fontSize: FONT.md, fontWeight: '700', color: CATEGORY.positive.icon, marginTop: SPACING.sm }}>{studentCount || '\u2014'}</Text>
+                <Text style={{ fontSize: FONT.xs, color: CATEGORY.positive.icon, opacity: 0.8, marginTop: 2 }}>Students</Text>
+              </GlassCard>
+              <GlassCard category="info" style={{ flex: 1 }}>
+                <AnimatedIcon iconName="school" category="info" containerSize={36} containerRadius={RADIUS.sm} size={18} showGlow={false} showFloat={false} />
+                <Text style={{ fontSize: FONT.md, fontWeight: '700', color: CATEGORY.info.icon, marginTop: SPACING.sm }}>{className || '\u2014'}</Text>
+                <Text style={{ fontSize: FONT.xs, color: CATEGORY.info.icon, opacity: 0.8, marginTop: 2 }}>My Class</Text>
+              </GlassCard>
             </View>
-          </View>
+          </GlassCard>
         </View>
 
         <View style={{ paddingHorizontal: SPACING.xl }}>
-          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>ACCOUNT</Text>
-          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
-            {menuItems.map((item, i) => (
-              <View key={i}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
-                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.4 }}>{item.title}</Text>
-                    <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary, marginTop: 2 }}>{item.sub}</Text>
-                  </View>
-                </View>
-                {i < menuItems.length - 1 && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />}
-              </View>
+          <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, marginBottom: SPACING.sm, marginLeft: 4 }}>ACCOUNT</Text>
+          <GlassCard noPadding>
+            {accountItems.map((item, i) => (
+              <ListItem
+                key={i}
+                icon={item.icon}
+                iconCategory="info"
+                title={item.title}
+                subtitle={item.sub}
+                onPress={item.onPress}
+                last={i === accountItems.length - 1}
+              />
             ))}
-          </View>
+          </GlassCard>
         </View>
 
-        <View style={{ paddingHorizontal: SPACING.xl }}>
-          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.sm, marginLeft: 4 }}>SETTINGS</Text>
-          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.xl, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+        <View style={{ paddingHorizontal: SPACING.xl, marginTop: SPACING.xl }}>
+          <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, marginBottom: SPACING.sm, marginLeft: 4 }}>SETTINGS</Text>
+          <GlassCard noPadding>
             {settingsItems.map((item, i) => (
-              <View key={i}>
-                <TouchableOpacity
-                  style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}
-                  onPress={item.onPress}
-                  disabled={!item.onPress}
-                >
-                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={item.icon} size={18} color={colors.textSecondary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary }}>{item.title}</Text>
-                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{item.sub}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-                </TouchableOpacity>
-                {i < settingsItems.length - 1 && <View style={{ height: 1, backgroundColor: colors.borderCard, marginLeft: 68 }} />}
-              </View>
+              <ListItem
+                key={i}
+                icon={item.icon}
+                iconCategory="positive"
+                title={item.title}
+                subtitle={item.sub}
+                onPress={item.onPress}
+                last={i === settingsItems.length - 1}
+              />
             ))}
-          </View>
+          </GlassCard>
         </View>
 
-        <View style={{ paddingHorizontal: SPACING.xl }}>
-          <TouchableOpacity
-            style={{ height: 52, borderRadius: RADIUS.md, backgroundColor: ACCENT.red.tint, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginBottom: SPACING.lg }}
-            onPress={onLogout}
-          >
-            <Ionicons name="log-out-outline" size={18} color={ACCENT.red.color} />
-            <Text style={{ fontSize: FONT.md, fontWeight: '600', color: ACCENT.red.color }}>Log Out</Text>
-          </TouchableOpacity>
-          <Text style={{ fontSize: FONT.xs, color: colors.textMuted, textAlign: 'center', marginBottom: SPACING.lg }}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
+        <View style={{ paddingHorizontal: SPACING.xl, marginTop: SPACING.xl }}>
+          <PrimaryButton
+            title="Log Out"
+            onPress={onLogout || (() => {})}
+            variant="danger"
+            icon="log-out-outline"
+          />
+          <Text style={{ fontSize: FONT.xs, color: colors.textMuted, textAlign: 'center', marginTop: SPACING.lg, marginBottom: SPACING.lg }}>BuzzApp v1.5 \u00B7 Group 99 \u00B7 CodeQuest 2026</Text>
         </View>
-      </ScrollView>
+      </TabBarAwareScrollView>
     </View>
   );
 }

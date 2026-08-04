@@ -6,8 +6,13 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
-import { Ionicons } from '@expo/vector-icons';
-import { ThemeProvider, useTheme, ThemeColors, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from './src/context/ThemeContext';
+import { ThemeProvider, useTheme, ThemeColors, CATEGORY, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE, ACCENT } from './src/context/ThemeContext';
+import { GlassCard, AnimatedIcon, AuroraBackground, CategoryBadge, resolveIcon } from './src/components/UIComponents';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, withTiming, Easing, cancelAnimation } from 'react-native-reanimated';
+import { TabBarVisibilityProvider, useTabBarVisibility } from './src/context/TabBarVisibilityContext';
+import { TabBarAwareScrollView } from './src/components/TabBarAwareScrollView';
+import { NetworkProvider } from './src/context/NetworkContext';
+import { OfflineBanner } from './src/components/OfflineBanner';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ResultsScreen from './screens/ResultsScreen';
 import MessagesScreen from './screens/MessagesScreen';
@@ -34,22 +39,77 @@ import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
 import AdminReportsScreen from './screens/admin/AdminReportsScreen';
 import ParentExeatScreen from './screens/parent/ParentExeatScreen';
 import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
-import { BOTTOM_NAV_CLEARANCE } from './src/context/ThemeContext';
 
 type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
 interface LoggedInUser { role: UserRole; name: string; }
 const Tab = createBottomTabNavigator();
 const AdminStack = createNativeStackNavigator();
 
-// ─── Floating Pill Tab Bar ───
+// ─── Tab Icon Configuration ───
+function getTabConfig(name: string): { icon: string; label: string } {
+  const map: Record<string, { icon: string; label: string }> = {
+    'Attendance': { icon: 'checkmark-circle-outline', label: 'Attendance' },
+    'Exeats': { icon: 'document-text-outline', label: 'Exeats' },
+    'Students': { icon: 'people-outline', label: 'Students' },
+    'Student': { icon: 'person-outline', label: 'Student' },
+    'Profile': { icon: 'settings-outline', label: 'Profile' },
+    'Dashboard': { icon: 'grid-outline', label: 'Dashboard' },
+    'Home': { icon: 'home-outline', label: 'Home' },
+    'Alerts': { icon: 'notifications-outline', label: 'Alerts' },
+    'Results': { icon: 'bar-chart-outline', label: 'Results' },
+    'Messages': { icon: 'mail-outline', label: 'Messages' },
+    'Actions': { icon: 'apps-outline', label: 'Actions' },
+    'Reports': { icon: 'stats-chart-outline', label: 'Reports' },
+  };
+  return map[name] || { icon: 'ellipse-outline', label: name };
+}
+
+// ─── Animated Tab Icon ───
+function TabIcon({ iconName, focused, colors }: { iconName: string; focused: boolean; colors: ThemeColors }) {
+  const scale = useSharedValue(focused ? 1 : 0);
+  const pillOpacity = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    scale.value = withSpring(focused ? 1 : 0, { damping: 12, stiffness: 180 });
+    pillOpacity.value = withSpring(focused ? 1 : 0, { damping: 12, stiffness: 180 });
+  }, [focused]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: pillOpacity.value,
+    transform: [{ scale: 0.8 + scale.value * 0.2 }],
+  }));
+
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.85 + scale.value * 0.15 }],
+  }));
+
+  const Ic = resolveIcon(iconName);
+
+  return (
+    <View style={navStyles.iconWrap}>
+      <Animated.View style={[navStyles.activePill, pillStyle]} />
+      <Animated.View style={iconStyle}>
+        <Ic size={20} color={focused ? '#FFFFFF' : colors.navInactive} strokeWidth={focused ? 2.4 : 1.8} />
+      </Animated.View>
+    </View>
+  );
+}
+
+// ─── Floating Glass Pill Tab Bar ───
 function FloatingTabBar({ state, navigation, colors }: any) {
   const { routes, index } = state;
+  const { tabBarTranslateY } = useTabBarVisibility();
+
+  const animatedWrapStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: tabBarTranslateY.value }],
+  }));
+
   return (
-    <View style={[navStyles.outerWrap, { paddingBottom: Platform.OS === 'ios' ? 28 : 12 }]}>
-      <View style={[navStyles.pill, { backgroundColor: colors.bgTabBarFloating }, shadowStyle(colors, 'lg')]}>
+    <Animated.View style={[navStyles.outerWrap, animatedWrapStyle, { paddingBottom: Platform.OS === 'ios' ? 28 : 12 }]}>
+      <View style={[navStyles.pill, { backgroundColor: colors.glassBg }, shadowStyle(colors, 'lg')]}>
         {routes.map((route: any, i: number) => {
           const focused = i === index;
-          const iconName = getTabIcon(route.name, focused);
+          const config = getTabConfig(route.name);
           return (
             <TouchableOpacity
               key={route.name}
@@ -57,61 +117,65 @@ function FloatingTabBar({ state, navigation, colors }: any) {
               onPress={() => navigation.navigate(route.name)}
               activeOpacity={0.7}
             >
-              <View style={[navStyles.iconWrap, focused && { backgroundColor: colors.navActiveBg }]}>
-                <Ionicons name={iconName} size={20} color={focused ? colors.navActiveText : colors.navInactive} />
-              </View>
-              <Text style={[navStyles.label, { color: focused ? colors.textPrimary : colors.navInactive, fontWeight: focused ? '700' : '500' }]}>
-                {route.name}
+              <TabIcon iconName={config.icon} focused={focused} colors={colors} />
+              <Text style={[navStyles.label, { color: focused ? colors.textPrimary : colors.navInactive, fontWeight: focused ? '800' : '500' }]}>
+                {config.label}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
-}
-
-function getTabIcon(name: string, focused: boolean): keyof typeof Ionicons.glyphMap {
-  const map: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
-    'Attendance': ['checkmark-circle-outline', 'checkmark-circle'],
-    'Exeats': ['document-text-outline', 'document-text'],
-    'Students': ['people-outline', 'people'],
-    'Student': ['person-outline', 'person'],
-    'Profile': ['settings-outline', 'settings'],
-    'Dashboard': ['grid-outline', 'grid'],
-    'Home': ['home-outline', 'home'],
-    'Alerts': ['notifications-outline', 'notifications'],
-    'Results': ['bar-chart-outline', 'bar-chart'],
-    'Exeats': ['document-text-outline', 'document-text'],
-    'Messages': ['mail-outline', 'mail'],
-    'Actions': ['apps-outline', 'apps'],
-    'Reports': ['stats-chart-outline', 'stats-chart'],
-  };
-  const pair = map[name] || ['ellipse-outline', 'ellipse'];
-  return focused ? pair[1] : pair[0];
 }
 
 const navStyles = StyleSheet.create({
   outerWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' },
   pill: {
     flexDirection: 'row',
-    borderRadius: RADIUS.pill,
+    borderRadius: 26,
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.sm,
-    marginHorizontal: SPACING.xl,
+    marginHorizontal: SPACING.lg,
     alignItems: 'center',
     justifyContent: 'space-around',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.6)',
   },
   item: { alignItems: 'center', flex: 1 },
-  iconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  label: { fontSize: 10, letterSpacing: 0.2 },
+  iconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2, overflow: 'hidden' },
+  activePill: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 20,
+    backgroundColor: CATEGORY.positive.icon,
+  },
+  label: { fontSize: FONT.navLabel, letterSpacing: 0.2 },
 });
 
-// ─── Themed Tab Navigator (uses custom floating bar) ───
+// ─── Themed Tab Navigator ───
 function ThemedTabNavigator({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
   return (
-    <NavigationContainer>
+    <TabBarVisibilityProvider>
+      <TabNavInner colors={colors}>{children}</TabNavInner>
+    </TabBarVisibilityProvider>
+  );
+}
+
+function TabNavInner({ children, colors }: { children: React.ReactNode; colors: ThemeColors }) {
+  const { showTabBar } = useTabBarVisibility();
+  const [currentTab, setCurrentTab] = useState<string | undefined>();
+
+  const handleStateChange = (state: any) => {
+    const route = state?.routes[state.index]?.name;
+    if (route && route !== currentTab) {
+      setCurrentTab(route);
+      showTabBar();
+    }
+  };
+
+  return (
+    <NavigationContainer onStateChange={handleStateChange}>
       <Tab.Navigator
         tabBar={(props) => <FloatingTabBar {...props} colors={colors} />}
         screenOptions={{ headerShown: false }}
@@ -128,7 +192,7 @@ function ThemedScreen({ children }: { children: React.ReactNode }) {
   return <View style={{ flex: 1, backgroundColor: colors.bgApp }}>{children}<StatusBar style={colors.statusBar} /></View>;
 }
 
-// ─── Admin Actions Stack (sub-screens pushed from Actions tab) ───
+// ─── Admin Actions Stack ───
 function AdminActionsStack() {
   const { colors } = useTheme();
   return (
@@ -202,39 +266,37 @@ function HomeScreen() {
     return statuses;
   })();
 
-  const getStatusColor = (status: string) => {
-    if (status === 'present') return colors.green;
-    if (status === 'late') return colors.amber;
-    if (status === 'absent') return colors.red;
-    if (status === 'today') return colors.textPrimary;
-    return colors.borderCard;
+  const getDayCategory = (status: string) => {
+    if (status === 'present') return 'positive' as const;
+    if (status === 'late') return 'warning' as const;
+    if (status === 'absent') return 'negative' as const;
+    if (status === 'today') return 'info' as const;
+    return 'info' as const;
   };
 
-  if (loading) return <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.dark} /></View>;
+  if (loading) return <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={colors.green} /></View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <StatusBar style={colors.statusBar} />
-      {/* Header */}
-      <View style={[hs.header, { backgroundColor: colors.bgHeader }]}>
+      <AuroraBackground />
+      <View style={[hs.header, { backgroundColor: colors.bgScreenSurface }]}>
         <View style={hs.headerRow}>
           <View>
-            <Text style={[hs.greeting, { color: colors.textInverse }]}>{getGreeting()}</Text>
-            <Text style={hs.sub}>Parent Dashboard</Text>
+            <Text style={[hs.greeting, { color: colors.textSecondary }]}>{getGreeting()}</Text>
+            <Text style={[hs.title, { color: colors.textPrimary }]}>Parent Dashboard</Text>
           </View>
-          <TouchableOpacity style={[hs.bell, { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
-            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          <CategoryBadge category="positive" label="LIVE" />
         </View>
         {children.length > 0 && (
           <View style={hs.childRow}>
             {children.map((child) => (
               <TouchableOpacity
                 key={child.id}
-                style={[hs.childPill, selectedChild === child.id && { backgroundColor: colors.green }]}
+                style={[hs.childPill, selectedChild === child.id && { backgroundColor: CATEGORY.positive.icon }]}
                 onPress={() => setSelectedChild(child.id)}
               >
-                <Text style={{ fontSize: 12, color: selectedChild === child.id ? '#FFFFFF' : '#AAAAAA', fontWeight: '600' }}>
+                <Text style={{ fontSize: 12, color: selectedChild === child.id ? '#FFFFFF' : colors.navInactive, fontWeight: '600' }}>
                   {child.firstName} · {child.className}
                 </Text>
               </TouchableOpacity>
@@ -243,53 +305,56 @@ function HomeScreen() {
         )}
       </View>
 
-      <ScrollView style={{ flex: 1, paddingHorizontal: SPACING.xl, paddingTop: SPACING.lg }} showsVerticalScrollIndicator={false}>
-        {/* Latest event */}
+      <TabBarAwareScrollView style={{ flex: 1, paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg }}>
         {latestEvent && (
-          <View style={[hs.notifCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
-            <View style={[hs.notifIcon, { backgroundColor: ACCENT.green.tint }]}>
-              <Ionicons name="walk-outline" size={22} color={ACCENT.green.color} />
-            </View>
+          <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+            <AnimatedIcon iconName="walk-outline" category="positive" containerSize={40} containerRadius={12} size={20} showGlow={false} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{selectedChildData?.firstName} arrived</Text>
               <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{latestEvent.gate} · {new Date(latestEvent.scannedAt).toLocaleTimeString()}</Text>
             </View>
-          </View>
+          </GlassCard>
         )}
 
-        {/* Stats */}
-        <View style={{ flexDirection: 'row', gap: SPACING.md, marginBottom: SPACING.lg }}>
-          <View style={[hs.statCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
-            <Ionicons name="people-outline" size={18} color={ACCENT.blue.color} />
+        <View style={{ flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.lg }}>
+          <GlassCard style={{ flex: 1 }}>
+            <View style={hs.statHeader}>
+              <AnimatedIcon iconName="people-outline" category="info" containerSize={28} containerRadius={8} size={14} showGlow={false} showFloat={false} />
+              <Text style={[hs.statLabel, { color: colors.labelMuted }]}>CHILDREN</Text>
+            </View>
             <Text style={[hs.statVal, { color: colors.textPrimary }]}>{children.length}</Text>
-            <Text style={[hs.statLabel, { color: colors.textSecondary }]}>Children</Text>
-          </View>
-          <View style={[hs.statCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
-            <Ionicons name="scan-outline" size={18} color={ACCENT.green.color} />
+          </GlassCard>
+          <GlassCard style={{ flex: 1 }}>
+            <View style={hs.statHeader}>
+              <AnimatedIcon iconName="scan-outline" category="positive" containerSize={28} containerRadius={8} size={14} showGlow={false} showFloat={false} />
+              <Text style={[hs.statLabel, { color: colors.labelMuted }]}>SCANS TODAY</Text>
+            </View>
             <Text style={[hs.statVal, { color: colors.textPrimary }]}>{childAttendance.length}</Text>
-            <Text style={[hs.statLabel, { color: colors.textSecondary }]}>Scans Today</Text>
-          </View>
+          </GlassCard>
         </View>
 
-        {/* Week calendar */}
-        <View style={[hs.calCard, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
-          <Text style={[hs.calTitle, { color: colors.textSecondary }]}>THIS WEEK</Text>
+        <Text style={[hs.calTitle, { color: colors.labelMuted }]}>THIS WEEK</Text>
+        <GlassCard>
           <View style={hs.calRow}>
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => {
               const status = i < 5 ? weekStatuses[i] : 'empty';
+              const cat = getDayCategory(status);
+              const catColors = CATEGORY[cat];
               return (
                 <View key={day} style={hs.calDay}>
                   <Text style={[hs.calDayLabel, { color: colors.textMuted }]}>{day}</Text>
-                  <View style={[hs.calDot, { backgroundColor: getStatusColor(status) }]}>
-                    <Text style={hs.calDotText}>{status === 'present' ? '✓' : status === 'late' ? 'L' : status === 'absent' ? 'A' : status === 'today' ? '•' : '–'}</Text>
+                  <View style={[hs.calDot, { backgroundColor: catColors.tintBg }]}>
+                    <Text style={[hs.calDotText, { color: catColors.icon }]}>
+                      {status === 'present' ? '✓' : status === 'late' ? 'L' : status === 'absent' ? 'A' : status === 'today' ? '•' : '–'}
+                    </Text>
                   </View>
                 </View>
               );
             })}
           </View>
-        </View>
+        </GlassCard>
         <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
-      </ScrollView>
+      </TabBarAwareScrollView>
     </View>
   );
 }
@@ -304,32 +369,33 @@ function getGreeting() {
 const hs = StyleSheet.create({
   header: { paddingTop: 56, paddingBottom: SPACING.xl, paddingHorizontal: SPACING.xl, borderBottomLeftRadius: RADIUS.xxl, borderBottomRightRadius: RADIUS.xxl },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: SPACING.lg },
-  greeting: { fontSize: FONT.xxl, fontWeight: '700', letterSpacing: -0.5 },
-  sub: { fontSize: FONT.sm, color: '#888888', marginTop: 2 },
-  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  greeting: { fontSize: FONT.greeting, fontWeight: '500', marginBottom: 2 },
+  title: { fontSize: FONT.xxl, fontWeight: '800', letterSpacing: -0.5 },
   childRow: { flexDirection: 'row', gap: SPACING.sm, flexWrap: 'wrap' },
   childPill: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: RADIUS.pill, backgroundColor: 'rgba(255,255,255,0.08)' },
-  notifCard: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg, borderRadius: RADIUS.xxl, borderWidth: 1, marginBottom: SPACING.lg },
-  notifIcon: { width: 44, height: 44, borderRadius: RADIUS.lg, alignItems: 'center', justifyContent: 'center' },
-  statCard: { flex: 1, padding: SPACING.xl, borderRadius: RADIUS.xxl, borderWidth: 1, alignItems: 'flex-start', gap: SPACING.sm },
-  statVal: { fontSize: 32, fontWeight: '700', letterSpacing: -1 },
-  statLabel: { fontSize: FONT.xs, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
-  calCard: { padding: SPACING.xl, borderRadius: RADIUS.xxl, borderWidth: 1, marginBottom: SPACING.lg },
-  calTitle: { fontSize: FONT.xs, fontWeight: '700', letterSpacing: 0.6, marginBottom: SPACING.lg },
+  statHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, marginBottom: SPACING.sm },
+  statLabel: { fontSize: FONT.cardLabel, fontWeight: '800', letterSpacing: 1 },
+  statVal: { fontSize: FONT.hero, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  calTitle: { fontSize: FONT.cardLabel, fontWeight: '800', letterSpacing: 1, marginBottom: SPACING.md, marginLeft: SPACING.xs },
   calRow: { flexDirection: 'row', justifyContent: 'space-between' },
   calDay: { alignItems: 'center', gap: 6 },
   calDayLabel: { fontSize: FONT.xs },
   calDot: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  calDotText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  calDotText: { fontSize: 13, fontWeight: '700' },
 });
 
 // ─── Main App ───
 export default function App() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <AppInner />
-      </ThemeProvider>
+      <NetworkProvider>
+        <ThemeProvider>
+          <View style={{ flex: 1 }}>
+            <OfflineBanner />
+            <AppInner />
+          </View>
+        </ThemeProvider>
+      </NetworkProvider>
     </SafeAreaProvider>
   );
 }

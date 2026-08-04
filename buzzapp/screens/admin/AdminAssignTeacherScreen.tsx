@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { ScreenHeader, Card, PrimaryButton, Chip, EmptyState } from '../../src/components/UIComponents';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
+import { ScreenHeader, GlassCard, PrimaryButton, Chip, EmptyState, Avatar, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
 const CLASSES = ['A', 'B', 'C'];
@@ -76,6 +76,7 @@ export default function AdminAssignTeacherScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
+      <AuroraBackground />
       <ScreenHeader
         title="Assign Class"
         subtitle="Link teachers to their class assignments"
@@ -83,7 +84,7 @@ export default function AdminAssignTeacherScreen() {
         onLeftPress={() => navigation.goBack()}
       />
 
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView style={styles.body}>
         <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Teachers</Text>
         {teachers.length === 0 ? (
           <EmptyState
@@ -92,45 +93,39 @@ export default function AdminAssignTeacherScreen() {
             subtitle="Register teachers from the Actions tab first."
           />
         ) : (
-          <Card style={{ overflow: 'hidden' }}>
+          <GlassCard noPadding style={{ overflow: 'hidden' }}>
             {teachers.map((teacher, index) => {
               const assigned = assignments[teacher.id];
               const isSelected = selectedTeacher === teacher.id;
               return (
-                <TouchableOpacity
+                <View
                   key={teacher.id}
                   style={[
                     styles.teacherRow,
-                    isSelected && { backgroundColor: ACCENT.green.tint },
-                    index < teachers.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.borderCard },
+                    isSelected && { backgroundColor: CATEGORY.positive.tintBg },
+                    index < teachers.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.divider },
                   ]}
-                  onPress={() => setSelectedTeacher(teacher.id)}
-                  activeOpacity={0.7}
                 >
-                  <View style={[styles.teacherAvatar, { backgroundColor: isSelected ? ACCENT.green.color : colors.bgInput }]}>
-                    <Ionicons
-                      name="person-outline"
-                      size={20}
-                      color={isSelected ? '#FFFFFF' : colors.textSecondary}
-                    />
+                  <View
+                    style={[styles.teacherAvatar, { backgroundColor: isSelected ? CATEGORY.positive.icon : colors.bgInput }]}
+                  >
+                    <Avatar name={teacher.username} size={44} color={isSelected ? '#FFFFFF' : colors.textSecondary} />
                   </View>
                   <View style={styles.teacherBody}>
                     <Text style={[styles.teacherName, { color: colors.textPrimary }]}>{teacher.username}</Text>
                     <Text style={[styles.teacherEmail, { color: colors.textSecondary }]}>{teacher.email}</Text>
                   </View>
                   {assigned ? (
-                    <View style={[styles.assignedBadge, { backgroundColor: ACCENT.green.tint }]}>
-                      <Text style={[styles.assignedBadgeText, { color: ACCENT.green.color }]}>{assigned}</Text>
-                    </View>
+                    <CategoryBadge category="positive" label={assigned} size="sm" showPulse={false} />
                   ) : (
-                    <View style={[styles.radio, { borderColor: isSelected ? ACCENT.green.color : colors.borderInput, backgroundColor: isSelected ? ACCENT.green.tint : 'transparent' }]}>
-                      {isSelected && <View style={[styles.radioDot, { backgroundColor: ACCENT.green.color }]} />}
+                    <View style={[styles.radio, { borderColor: isSelected ? CATEGORY.positive.icon : colors.borderInput, backgroundColor: isSelected ? CATEGORY.positive.tintBg : 'transparent' }]}>
+                      {isSelected && <View style={[styles.radioDot, { backgroundColor: CATEGORY.positive.icon }]} />}
                     </View>
                   )}
-                </TouchableOpacity>
+                </View>
               );
             })}
-          </Card>
+          </GlassCard>
         )}
 
         {selectedTeacher && (
@@ -170,7 +165,7 @@ export default function AdminAssignTeacherScreen() {
         )}
 
         <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
-      </ScrollView>
+      </TabBarAwareScrollView>
     </View>
   );
 }
@@ -198,16 +193,11 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   teacherBody: { flex: 1 },
   teacherName: { fontSize: FONT.sm, fontWeight: '600' },
   teacherEmail: { fontSize: FONT.xs, marginTop: 2 },
-  assignedBadge: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.sm,
-  },
-  assignedBadgeText: { fontSize: FONT.xs, fontWeight: '600' },
   radio: {
     width: 22,
     height: 22,

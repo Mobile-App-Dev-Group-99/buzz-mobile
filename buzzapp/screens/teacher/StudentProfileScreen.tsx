@@ -1,8 +1,18 @@
-import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useState, useEffect } from 'react';
+import { Text, View, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { Ionicons } from '@expo/vector-icons';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import {
+  AuroraBackground,
+  ScreenHeader,
+  GlassCard,
+  AnimatedIcon,
+  Avatar,
+  CategoryBadge,
+  EmptyState,
+  resolveIcon,
+} from '../../src/components/UIComponents';
 
 interface StudentAttendance {
   scanType: string;
@@ -18,6 +28,9 @@ interface StudentInfo {
   lastName: string;
   className: string;
 }
+
+const CalendarIc = resolveIcon('calendar-outline');
+const MapPinIc = resolveIcon('location-outline');
 
 export default function TeacherStudentProfileScreen() {
   const { colors } = useTheme();
@@ -63,26 +76,37 @@ export default function TeacherStudentProfileScreen() {
     `${s.firstName} ${s.lastName}`.toLowerCase().includes(search.toLowerCase())
   );
 
-  const getInitials = (first: string, last: string) => {
-    return `${(first?.[0] || '').toUpperCase()}${(last?.[0] || '').toUpperCase()}`;
-  };
-
-  const getAvatarColor = (first: string) => {
-    const palette = [ACCENT.green, ACCENT.blue, ACCENT.purple, ACCENT.orange, ACCENT.teal];
+  const getAvatarColor = (first: string): 'positive' | 'info' | 'warning' | 'negative' => {
+    const palette: ('positive' | 'info' | 'warning' | 'negative')[] = ['positive', 'info', 'warning', 'negative'];
     const charCode = (first?.[0] || 'A').charCodeAt(0);
     return palette[charCode % palette.length];
   };
 
-  const getStatusConfig = (status: string, late: boolean) => {
-    if (status === 'ARRIVED') return { bg: ACCENT.green.tint, color: ACCENT.green.color, label: 'Arrived', icon: 'checkmark-circle-outline' as const };
-    if (status === 'LATE' || late) return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, label: 'Late', icon: 'time-outline' as const };
-    if (status === 'DEPARTED') return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, label: 'Departed', icon: 'arrow-forward-outline' as const };
-    return { bg: ACCENT.red.tint, color: ACCENT.red.color, label: 'Absent', icon: 'close-circle-outline' as const };
+  const getAttendanceCategory = (status: string, late: boolean): 'positive' | 'warning' | 'info' | 'negative' => {
+    if (status === 'ARRIVED') return 'positive';
+    if (status === 'LATE' || late) return 'warning';
+    if (status === 'DEPARTED') return 'info';
+    return 'negative';
+  };
+
+  const getAttendanceLabel = (status: string, late: boolean) => {
+    if (status === 'ARRIVED') return 'Arrived';
+    if (status === 'LATE' || late) return 'Late';
+    if (status === 'DEPARTED') return 'Departed';
+    return 'Absent';
+  };
+
+  const getAttendanceIcon = (status: string, late: boolean) => {
+    if (status === 'ARRIVED') return 'checkmark-circle-outline';
+    if (status === 'LATE' || late) return 'time-outline';
+    if (status === 'DEPARTED') return 'arrow-forward';
+    return 'close-circle-outline';
   };
 
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <AuroraBackground />
         <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
@@ -91,32 +115,31 @@ export default function TeacherStudentProfileScreen() {
   if (!myClass) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
-        <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
-          <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Student Lookup</Text>
+        <AuroraBackground />
+        <View style={{ backgroundColor: colors.bgScreenSurface }}>
+          <ScreenHeader title="Student Lookup" />
         </View>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.lg }}>
-            <Ionicons name="search-outline" size={28} color={colors.textMuted} />
-          </View>
-          <Text style={{ fontSize: FONT.md, fontWeight: '600', color: colors.textPrimary, marginBottom: SPACING.xs }}>No Class Assigned</Text>
-          <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, textAlign: 'center' }}>Ask your admin to assign you to a class.</Text>
-        </View>
+        <EmptyState icon="search-outline" title="No Class Assigned" subtitle="Ask your admin to assign you to a class." />
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
-      <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
-        <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Student Lookup</Text>
-        <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>{myClass} · {students.length} students</Text>
+      <AuroraBackground />
+
+      <View style={{ backgroundColor: colors.bgScreenSurface }}>
+        <ScreenHeader
+          title="Student Lookup"
+          subtitle={`${myClass} \u00B7 ${students.length} students`}
+        />
       </View>
 
       {!selectedStudent ? (
         <View style={{ flex: 1 }}>
           <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.md }}>
-            <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bgCard, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: colors.borderInput, paddingHorizontal: SPACING.lg, gap: SPACING.sm }}>
-              <Ionicons name="search" size={18} color={colors.textMuted} />
+            <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.glassBg, borderRadius: RADIUS.md, borderWidth: 1.5, borderColor: colors.glassBorder, paddingHorizontal: SPACING.lg, gap: SPACING.sm }}>
+              {(() => { const Ic = resolveIcon('search'); return <Ic size={18} color={colors.textMuted} />; })()}
               <TextInput
                 style={{ flex: 1, fontSize: FONT.sm, color: colors.textPrimary, padding: 0 }}
                 placeholder="Search students..."
@@ -126,83 +149,85 @@ export default function TeacherStudentProfileScreen() {
               />
               {search.length > 0 && (
                 <TouchableOpacity onPress={() => setSearch('')}>
-                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                  {(() => { const Ic = resolveIcon('close-circle'); return <Ic size={18} color={colors.textMuted} />; })()}
                 </TouchableOpacity>
               )}
             </View>
           </View>
 
-          <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
+<TabBarAwareScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }}>
             {filtered.map((stu) => {
-              const avatarColors = getAvatarColor(stu.firstName);
+              const cat = getAvatarColor(stu.firstName);
               return (
-                <TouchableOpacity key={stu.id} style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.sm, flexDirection: 'row', alignItems: 'center', gap: SPACING.md, ...shadowStyle(colors, 'sm') }} onPress={() => selectStudent(stu)}>
-                  <View style={{ width: 42, height: 42, borderRadius: RADIUS.sm, backgroundColor: avatarColors.tint, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontSize: FONT.sm, fontWeight: '700', color: avatarColors.color }}>{getInitials(stu.firstName, stu.lastName)}</Text>
+                <GlassCard key={stu.id} onPress={() => selectStudent(stu)} style={{ marginBottom: SPACING.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                    <Avatar name={`${stu.firstName} ${stu.lastName}`} size={42} color={CATEGORY[cat].tintBg} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{stu.firstName} {stu.lastName}</Text>
+                      <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{stu.className}</Text>
+                    </View>
+                    {(() => { const Ic = resolveIcon('chevron-forward'); return <Ic size={16} color={colors.textMuted} />; })()}
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{stu.firstName} {stu.lastName}</Text>
-                    <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{stu.className}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-                </TouchableOpacity>
+                </GlassCard>
               );
             })}
             {filtered.length === 0 && (
-              <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xxl, alignItems: 'center', borderWidth: 1, borderColor: colors.borderCard }}>
-                <Ionicons name="search-outline" size={32} color={colors.textMuted} />
-                <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.md }}>No students found</Text>
-              </View>
+              <EmptyState icon="search-outline" title="No students found" subtitle="Try a different search term" />
             )}
-          </ScrollView>
+          </TabBarAwareScrollView>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
+        <TabBarAwareScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }}>
           <TouchableOpacity onPress={() => setSelectedStudent(null)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: SPACING.lg }}>
-            <Ionicons name="chevron-back" size={18} color={colors.dark} />
+            {(() => { const Ic = resolveIcon('chevron-back'); return <Ic size={18} color={colors.dark} />; })()}
             <Text style={{ fontSize: FONT.sm, color: colors.dark, fontWeight: '600' }}>Back to list</Text>
           </TouchableOpacity>
 
-          <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xxl, alignItems: 'center', marginBottom: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, ...shadowStyle(colors, 'md') }}>
-            <View style={{ width: 64, height: 64, borderRadius: RADIUS.lg, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md }}>
-              <Text style={{ fontSize: FONT.xxl, fontWeight: '700', color: ACCENT.green.color }}>{getInitials(selectedStudent.firstName, selectedStudent.lastName)}</Text>
-            </View>
-            <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 }}>{selectedStudent.firstName} {selectedStudent.lastName}</Text>
+          <GlassCard style={{ alignItems: 'center', marginBottom: SPACING.xl }}>
+            <Avatar name={`${selectedStudent.firstName} ${selectedStudent.lastName}`} size={64} color={CATEGORY.positive.tintBg} />
+            <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary, marginTop: SPACING.md, marginBottom: 4 }}>{selectedStudent.firstName} {selectedStudent.lastName}</Text>
             <Text style={{ fontSize: FONT.sm, color: colors.textSecondary }}>{selectedStudent.className}</Text>
-          </View>
+          </GlassCard>
 
-          <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.md, marginLeft: 4 }}>RECENT ATTENDANCE</Text>
+          <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, marginBottom: SPACING.md, marginLeft: 4 }}>RECENT ATTENDANCE</Text>
 
           {loadingHistory ? (
             <ActivityIndicator size="small" color={colors.dark} style={{ marginTop: SPACING.xl }} />
           ) : history.length === 0 ? (
-            <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xxl, alignItems: 'center', borderWidth: 1, borderColor: colors.borderCard }}>
-              <Ionicons name="document-text-outline" size={32} color={colors.textMuted} />
-              <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.md }}>No attendance records yet</Text>
-            </View>
+            <EmptyState icon="document-text-outline" title="No attendance records yet" subtitle="Records will appear here" />
           ) : (
             history.map((h, i) => {
-              const statusConfig = getStatusConfig(h.status, h.late);
+              const cat = getAttendanceCategory(h.status, h.late);
+              const label = getAttendanceLabel(h.status, h.late);
+              const icon = getAttendanceIcon(h.status, h.late);
               return (
-                <View key={i} style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.sm, flexDirection: 'row', alignItems: 'center', gap: SPACING.md, ...shadowStyle(colors, 'sm') }}>
-                  <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: statusConfig.bg, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={statusConfig.icon} size={18} color={statusConfig.color} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{statusConfig.label}{h.late ? ' (Late)' : ''}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                      <Ionicons name="calendar-outline" size={12} color={colors.textSecondary} />
-                      <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>{new Date(h.scannedAt).toLocaleDateString()}</Text>
-                      <Ionicons name="location-outline" size={12} color={colors.textSecondary} />
-                      <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>{h.gate || '—'}</Text>
+                <GlassCard key={i} category={cat} style={{ marginBottom: SPACING.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                    <AnimatedIcon
+                      iconName={icon}
+                      category={cat}
+                      containerSize={36}
+                      containerRadius={RADIUS.sm}
+                      size={18}
+                      showGlow={false}
+                      showFloat={false}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{label}{h.late ? ' (Late)' : ''}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                        <CalendarIc size={12} color={colors.textSecondary} />
+                        <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>{new Date(h.scannedAt).toLocaleDateString()}</Text>
+                        <MapPinIc size={12} color={colors.textSecondary} />
+                        <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>{h.gate || '\u2014'}</Text>
+                      </View>
                     </View>
+                    <Text style={{ fontSize: FONT.xs, color: colors.textMuted }}>{new Date(h.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
                   </View>
-                  <Text style={{ fontSize: FONT.xs, color: colors.textMuted }}>{new Date(h.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-                </View>
+                </GlassCard>
               );
             })
           )}
-        </ScrollView>
+        </TabBarAwareScrollView>
       )}
     </View>
   );

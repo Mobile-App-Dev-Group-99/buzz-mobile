@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, Text, View, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { authApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton } from '../../src/components/UIComponents';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { ScreenHeader, GlassCard, FormInput, PasswordInput, PrimaryButton, AuroraBackground, AnimatedIcon } from '../../src/components/UIComponents';
 
 export default function AdminRegisterTeacherScreen() {
   const { colors } = useTheme();
@@ -58,6 +58,7 @@ export default function AdminRegisterTeacherScreen() {
       style={[styles.root, { backgroundColor: colors.bgApp }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <AuroraBackground />
       <ScreenHeader
         title="Register Teacher"
         subtitle="Add a new teacher account"
@@ -65,17 +66,21 @@ export default function AdminRegisterTeacherScreen() {
         onLeftPress={() => navigation.goBack()}
       />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView contentContainerStyle={styles.scroll}>
         {success ? (
-          <View style={[styles.successCard, { backgroundColor: ACCENT.green.tint }]}>
-            <View style={[styles.successIconWrap, { backgroundColor: ACCENT.green.color }]}>
-              <Ionicons name="checkmark" size={28} color="#FFFFFF" />
-            </View>
-            <Text style={[styles.successTitle, { color: ACCENT.green.color }]}>Teacher Registered</Text>
-            <Text style={[styles.successSub, { color: ACCENT.green.color }]}>{username} has been added to your school.</Text>
-          </View>
+          <GlassCard style={styles.successCard}>
+            <AnimatedIcon
+              iconName="checkmark-circle-outline"
+              category="positive"
+              containerSize={56}
+              containerRadius={28}
+              size={28}
+            />
+            <Text style={[styles.successTitle, { color: CATEGORY.positive.icon }]}>Teacher Registered</Text>
+            <Text style={[styles.successSub, { color: colors.textSecondary }]}>{username} has been added to your school.</Text>
+          </GlassCard>
         ) : (
-          <Card style={styles.cardPad}>
+          <GlassCard style={styles.cardPad}>
             <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Teacher Account</Text>
 
             <FormInput
@@ -103,9 +108,8 @@ export default function AdminRegisterTeacherScreen() {
             />
 
             {error !== '' && (
-              <View style={[styles.errorBox, { backgroundColor: ACCENT.red.tint }]}>
-                <Ionicons name="alert-circle-outline" size={16} color={ACCENT.red.color} />
-                <Text style={[styles.errorText, { color: ACCENT.red.color }]}>{error}</Text>
+              <View style={[styles.errorBox, { backgroundColor: CATEGORY.negative.tintBg }]}>
+                <Text style={[styles.errorText, { color: CATEGORY.negative.icon }]}>{error}</Text>
               </View>
             )}
 
@@ -116,9 +120,9 @@ export default function AdminRegisterTeacherScreen() {
               loading={loading}
               icon="school-outline"
             />
-          </Card>
+          </GlassCard>
         )}
-      </ScrollView>
+      </TabBarAwareScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -145,19 +149,10 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: FONT.sm, fontWeight: '500', flex: 1 },
   successCard: {
-    borderRadius: RADIUS.xxl,
     padding: SPACING.xxxl,
     alignItems: 'center',
     marginTop: SPACING.xxxl,
   },
-  successIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.lg,
-  },
-  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginBottom: SPACING.sm },
+  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginTop: SPACING.lg, marginBottom: SPACING.sm },
   successSub: { fontSize: FONT.sm, textAlign: 'center' },
 });

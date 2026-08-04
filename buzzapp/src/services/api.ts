@@ -1,6 +1,7 @@
-import axios from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { setCache, getCache, clearAllCache } from './cache';
 
 const AUTH_BASE = Platform.select({
   android: 'https://auth-service-bpwr.onrender.com',
@@ -30,7 +31,12 @@ export function unregisterLogoutHandler() {
   _globalLogoutCallback = null;
 }
 
-function makeClient(baseURL: string) {
+function cacheKey(config: AxiosRequestConfig): string {
+  const method = (config.method || 'get').toUpperCase();
+  return `api:${method}:${config.url}`;
+}
+
+function makeClient(baseURL: string): AxiosInstance {
   const client = axios.create({ baseURL, timeout: 60000 });
 
   client.interceptors.request.use(async (config) => {
@@ -40,7 +46,12 @@ function makeClient(baseURL: string) {
   });
 
   client.interceptors.response.use(
-    (response) => response,
+    async (response) => {
+      if ((response.config.method || 'get').toUpperCase() === 'GET') {
+        await setCache(cacheKey(response.config), response.data);
+      }
+      return response;
+    },
     async (error) => {
       if (error.response?.status === 401) {
         try {
@@ -52,8 +63,18 @@ function makeClient(baseURL: string) {
           await SecureStore.deleteItemAsync('user_username');
           await SecureStore.deleteItemAsync('parent_id');
         } catch (_) {}
+        await clearAllCache();
         _globalLogoutCallback?.();
       }
+
+      const cfg = error.config;
+      if (cfg && (cfg.method || 'get').toUpperCase() === 'GET') {
+        const cached = await getCache(cacheKey(cfg));
+        if (cached !== null) {
+          return Promise.resolve({ data: cached, _fromCache: true });
+        }
+      }
+
       return Promise.reject(error);
     }
   );

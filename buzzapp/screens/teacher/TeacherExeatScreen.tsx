@@ -1,8 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Alert, TextInput, Modal } from 'react-native';
+import { Text, View, ScrollView, ActivityIndicator, Alert, TextInput, Modal, TouchableOpacity } from 'react-native';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { Ionicons } from '@expo/vector-icons';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import {
+  AuroraBackground,
+  ScreenHeader,
+  GlassCard,
+  AnimatedIcon,
+  CategoryBadge,
+  PrimaryButton,
+  Chip,
+  EmptyState,
+  resolveIcon,
+} from '../../src/components/UIComponents';
 
 interface ExeatData {
   id: number;
@@ -26,6 +37,10 @@ interface ClassStudent {
 }
 
 type FilterTab = 'PENDING' | 'APPROVED' | 'DENIED';
+
+const CalendarIc = resolveIcon('calendar-outline');
+const TimeIc = resolveIcon('time-outline');
+const PersonIc = resolveIcon('person-outline');
 
 export default function TeacherExeatScreen() {
   const { colors } = useTheme();
@@ -128,27 +143,31 @@ export default function TeacherExeatScreen() {
     setCreating(false);
   };
 
-  const getStatusConfig = (status: string) => {
-    if (status === 'APPROVED') return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle' as const };
-    if (status === 'DENIED') return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle' as const };
-    return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time' as const };
+  const getCategoryForStatus = (status: string): 'positive' | 'warning' | 'negative' | 'info' => {
+    if (status === 'APPROVED') return 'positive';
+    if (status === 'DENIED') return 'negative';
+    if (status === 'RETURNED') return 'info';
+    return 'warning';
+  };
+
+  const getStatusIcon = (status: string) => {
+    if (status === 'APPROVED') return 'checkmark-circle';
+    if (status === 'DENIED') return 'close-circle';
+    if (status === 'RETURNED') return 'arrow-forward';
+    return 'time';
   };
 
   const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return '—';
+    if (!dateStr) return '\u2014';
     try {
       return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     } catch { return dateStr; }
   };
 
-  const getInitials = (name: string) => {
-    const parts = name?.split(' ') || [];
-    return `${(parts[0]?.[0] || '?').toUpperCase()}${(parts[1]?.[0] || '').toUpperCase()}`;
-  };
-
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center' }}>
+        <AuroraBackground />
         <ActivityIndicator size="large" color={colors.dark} />
       </View>
     );
@@ -156,84 +175,75 @@ export default function TeacherExeatScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
-      <View style={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.lg }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
-            <Text style={{ fontSize: FONT.title, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.5 }}>Exeats</Text>
-            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Manage student requests</Text>
-          </View>
-          <TouchableOpacity
-            style={{ backgroundColor: colors.dark, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-            onPress={() => setShowCreate(true)}
-          >
-            <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: '#FFFFFF' }}>New</Text>
-          </TouchableOpacity>
-        </View>
+      <AuroraBackground />
+
+      <View style={{ backgroundColor: colors.bgScreenSurface }}>
+        <ScreenHeader
+          title="Exeats"
+          subtitle="Manage student requests"
+          rightElement={
+            <TouchableOpacity
+              style={{ backgroundColor: colors.dark, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderRadius: RADIUS.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              onPress={() => setShowCreate(true)}
+              activeOpacity={0.7}
+            >
+              {(() => { const Ic = resolveIcon('add'); return <Ic size={16} color="#FFFFFF" />; })()}
+              <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: '#FFFFFF' }}>New</Text>
+            </TouchableOpacity>
+          }
+        />
       </View>
 
       <View style={{ paddingHorizontal: SPACING.xl, marginBottom: SPACING.lg }}>
         <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
-          {(['PENDING', 'APPROVED', 'DENIED'] as FilterTab[]).map(tab => {
-            const isActive = filter === tab;
-            return (
-              <TouchableOpacity
-                key={tab}
-                style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg, borderRadius: RADIUS.pill, backgroundColor: isActive ? colors.dark : colors.bgInput }}
-                onPress={() => setFilter(tab)}
-              >
-                <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: isActive ? '#FFFFFF' : colors.textSecondary }}>
-                  {tab} ({counts[tab]})
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+          {(['PENDING', 'APPROVED', 'DENIED'] as FilterTab[]).map(tab => (
+            <Chip key={tab} label={`${tab} (${counts[tab]})`} active={filter === tab} onPress={() => setFilter(tab)} />
+          ))}
         </View>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }}>
         {filtered.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingTop: 60 }}>
-            <View style={{ width: 56, height: 56, borderRadius: RADIUS.xxl, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md }}>
-              <Ionicons name="document-text-outline" size={28} color={colors.textMuted} />
-            </View>
-            <Text style={{ fontSize: FONT.sm, color: colors.textSecondary }}>No {filter.toLowerCase()} exeats</Text>
-          </View>
+          <EmptyState icon="document-text-outline" title={`No ${filter.toLowerCase()} exeats`} subtitle="Requests will appear here" />
         ) : (
           filtered.map(exeat => {
-            const statusConfig = getStatusConfig(exeat.status);
+            const cat = getCategoryForStatus(exeat.status);
             return (
-              <View key={exeat.id} style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, marginBottom: SPACING.sm, ...shadowStyle(colors, 'sm') }}>
+              <GlassCard key={exeat.id} category={cat} style={{ marginBottom: SPACING.sm }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: SPACING.md }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
-                    <View style={{ width: 40, height: 40, borderRadius: RADIUS.sm, backgroundColor: statusConfig.bg, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name={statusConfig.icon} size={20} color={statusConfig.color} />
-                    </View>
+                    <AnimatedIcon
+                      iconName={getStatusIcon(exeat.status)}
+                      category={cat}
+                      containerSize={40}
+                      containerRadius={RADIUS.sm}
+                      size={20}
+                      showGlow={false}
+                      showFloat={false}
+                    />
                     <View>
                       <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{exeat.studentName}</Text>
                       <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 1 }}>{exeat.studentClass}</Text>
                     </View>
                   </View>
-                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, backgroundColor: statusConfig.bg }}>
-                    <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: statusConfig.color }}>{exeat.status}</Text>
-                  </View>
+                  <CategoryBadge category={cat} label={exeat.status} size="sm" showPulse={exeat.status === 'PENDING'} />
                 </View>
 
                 <Text style={{ fontSize: FONT.sm, color: colors.textPrimary, marginBottom: SPACING.sm, lineHeight: 20 }}>{exeat.reason}</Text>
 
                 {exeat.expectedReturn && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                    <Ionicons name="calendar-outline" size={14} color={colors.textSecondary} />
+                    <CalendarIc size={14} color={colors.textSecondary} />
                     <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>Expected return: {formatDate(exeat.expectedReturn)}</Text>
                   </View>
                 )}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                  <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
+                  <TimeIc size={14} color={colors.textSecondary} />
                   <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>Created: {formatDate(exeat.createdAt)}</Text>
                 </View>
                 {exeat.status === 'APPROVED' && exeat.approvedByName && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                    <Ionicons name="person-outline" size={14} color={colors.textSecondary} />
+                    <PersonIc size={14} color={colors.textSecondary} />
                     <Text style={{ fontSize: FONT.xs, color: colors.textSecondary }}>Approved by: {exeat.approvedByName}</Text>
                   </View>
                 )}
@@ -241,23 +251,25 @@ export default function TeacherExeatScreen() {
                 {exeat.status === 'PENDING' && (
                   <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md }}>
                     <TouchableOpacity
-                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: ACCENT.red.tint, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
+                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: CATEGORY.negative.tintBg, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
                       onPress={() => handleDeny(exeat.id)}
                       disabled={acting === exeat.id}
+                      activeOpacity={0.7}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Ionicons name="close" size={16} color={ACCENT.red.color} />
-                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.red.color }}>Deny</Text>
+                        {(() => { const Ic = resolveIcon('close'); return <Ic size={16} color={CATEGORY.negative.icon} />; })()}
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: CATEGORY.negative.icon }}>Deny</Text>
                       </View>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
+                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: CATEGORY.positive.tintBg, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
                       onPress={() => handleApprove(exeat.id)}
                       disabled={acting === exeat.id}
+                      activeOpacity={0.7}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Ionicons name="checkmark" size={16} color={ACCENT.green.color} />
-                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.green.color }}>Approve</Text>
+                        {(() => { const Ic = resolveIcon('checkmark'); return <Ic size={16} color={CATEGORY.positive.icon} />; })()}
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: CATEGORY.positive.icon }}>Approve</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
@@ -266,55 +278,53 @@ export default function TeacherExeatScreen() {
                 {exeat.status === 'APPROVED' && (
                   <View style={{ flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md }}>
                     <TouchableOpacity
-                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: ACCENT.blue.tint, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
+                      style={{ flex: 1, height: 44, borderRadius: RADIUS.md, backgroundColor: CATEGORY.info.tintBg, alignItems: 'center', justifyContent: 'center', opacity: acting === exeat.id ? 0.5 : 1 }}
                       onPress={() => handleReturn(exeat.id)}
                       disabled={acting === exeat.id}
+                      activeOpacity={0.7}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Ionicons name="log-out-outline" size={16} color={ACCENT.blue.color} />
-                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: ACCENT.blue.color }}>Record Return</Text>
+                        {(() => { const Ic = resolveIcon('log-out-outline'); return <Ic size={16} color={CATEGORY.info.icon} />; })()}
+                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: CATEGORY.info.icon }}>Record Return</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
                 )}
-              </View>
+              </GlassCard>
             );
           })
         )}
-      </ScrollView>
+      </TabBarAwareScrollView>
 
       <Modal visible={showCreate} animationType="slide" transparent>
         <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: colors.bgCard, borderTopLeftRadius: RADIUS.xxl, borderTopRightRadius: RADIUS.xxl, padding: SPACING.xl, maxHeight: '80%' }}>
+          <View style={{ backgroundColor: colors.glassBg, borderTopLeftRadius: RADIUS.xxl, borderTopRightRadius: RADIUS.xxl, padding: SPACING.xl, maxHeight: '80%', borderWidth: 1, borderColor: colors.glassBorder }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.xl }}>
               <Text style={{ fontSize: FONT.lg, fontWeight: '700', color: colors.textPrimary }}>Create Exeat</Text>
               <TouchableOpacity onPress={() => setShowCreate(false)} style={{ width: 32, height: 32, borderRadius: RADIUS.sm, backgroundColor: colors.bgInput, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="close" size={16} color={colors.textSecondary} />
+                {(() => { const Ic = resolveIcon('close'); return <Ic size={16} color={colors.textSecondary} />; })()}
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Student</Text>
+              <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Student</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: SPACING.xl }}>
                 <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
                   {students.map((stu) => {
                     const isActive = selectedStudent === stu.id;
                     return (
-                      <TouchableOpacity
+                      <Chip
                         key={stu.id}
-                        style={{ paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md, borderRadius: RADIUS.md, backgroundColor: isActive ? colors.dark : colors.bgInput, borderWidth: 1, borderColor: isActive ? colors.dark : colors.borderCard }}
+                        label={`${stu.firstName} ${stu.lastName}`}
+                        active={isActive}
                         onPress={() => setSelectedStudent(stu.id)}
-                      >
-                        <Text style={{ fontSize: FONT.sm, fontWeight: '500', color: isActive ? '#FFFFFF' : colors.textPrimary }}>
-                          {stu.firstName} {stu.lastName}
-                        </Text>
-                      </TouchableOpacity>
+                      />
                     );
                   })}
                 </View>
               </ScrollView>
 
-              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Reason</Text>
+              <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Reason</Text>
               <TextInput
                 style={{ height: 100, borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, fontSize: FONT.sm, color: colors.textPrimary, marginBottom: SPACING.xl, backgroundColor: colors.bgInput, textAlignVertical: 'top' }}
                 value={reason}
@@ -324,7 +334,7 @@ export default function TeacherExeatScreen() {
                 multiline
               />
 
-              <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Expected Return (optional)</Text>
+              <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: SPACING.sm }}>Expected Return (optional)</Text>
               <TextInput
                 style={{ height: 52, borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, fontSize: FONT.sm, color: colors.textPrimary, marginBottom: SPACING.xl, backgroundColor: colors.bgInput }}
                 value={expectedReturn}
@@ -333,13 +343,14 @@ export default function TeacherExeatScreen() {
                 placeholderTextColor={colors.textMuted}
               />
 
-              <TouchableOpacity
-                style={{ height: 52, borderRadius: RADIUS.md, backgroundColor: colors.dark, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.xl, opacity: creating ? 0.6 : 1 }}
+              <PrimaryButton
+                title={creating ? 'Creating...' : 'Create Exeat'}
                 onPress={handleCreate}
+                loading={creating}
                 disabled={creating}
-              >
-                <Text style={{ fontSize: FONT.md, fontWeight: '700', color: '#FFFFFF' }}>{creating ? 'Creating...' : 'Create Exeat'}</Text>
-              </TouchableOpacity>
+                variant="primary"
+                icon="add"
+              />
             </ScrollView>
           </View>
         </View>

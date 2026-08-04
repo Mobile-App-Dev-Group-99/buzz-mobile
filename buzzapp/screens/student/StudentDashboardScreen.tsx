@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { Ionicons } from '@expo/vector-icons';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { GlassCard, AnimatedIcon, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
 
-function getEventConfig(status: string, colors: any) {
-  if (status === 'ARRIVED') return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'checkmark-circle-outline' as const, label: 'Arrived' };
-  if (status === 'LATE') return { bg: ACCENT.amber.tint, color: ACCENT.amber.color, icon: 'time-outline' as const, label: 'Late' };
-  return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'close-circle-outline' as const, label: status };
+function getEventCategory(status: string) {
+  if (status === 'ARRIVED') return { category: 'positive' as const, label: 'Arrived', icon: 'checkmark-circle-outline' };
+  if (status === 'LATE') return { category: 'warning' as const, label: 'Late', icon: 'time-outline' };
+  return { category: 'negative' as const, label: status, icon: 'close-circle-outline' };
 }
 
 export default function StudentDashboardScreen() {
@@ -23,7 +23,6 @@ export default function StudentDashboardScreen() {
       try {
         const meRes = await attendanceApi.get('/api/student/me');
         setStudent(meRes.data);
-
         const [attRes, termRes] = await Promise.all([
           attendanceApi.get(`/api/attendance/student/${meRes.data.id}`),
           attendanceApi.get(`/api/attendance/student/${meRes.data.id}/term`),
@@ -48,37 +47,44 @@ export default function StudentDashboardScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp }}>
-      <View style={{ backgroundColor: colors.dark, paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: SPACING.xxl }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.xl }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
-            <View style={{ width: 32, height: 32, borderRadius: RADIUS.sm, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: FONT.sm, fontWeight: '800', color: colors.dark }}>B</Text>
+      <AuroraBackground />
+
+      <View style={[styles.header, { backgroundColor: colors.bgScreenSurface }]}>
+        <View style={styles.headerRow}>
+          <View style={styles.brandRow}>
+            <View style={[styles.brandMark, { backgroundColor: colors.dark }]}>
+              <Text style={{ fontSize: FONT.sm, fontWeight: '800', color: colors.textInverse }}>B</Text>
             </View>
-            <Text style={{ fontSize: FONT.md, fontWeight: '600', color: '#FFFFFF' }}>BuzzApp</Text>
+            <Text style={[styles.brandName, { color: colors.textPrimary }]}>BuzzApp</Text>
           </View>
         </View>
-        <Text style={{ fontSize: FONT.xxl, fontWeight: '700', color: '#FFFFFF', marginBottom: 4 }}>
+        <Text style={[styles.greeting, { color: colors.textSecondary }]}>
           {getGreeting()}{student ? `, ${student.firstName}` : ''}
         </Text>
-        <Text style={{ fontSize: FONT.sm, color: 'rgba(255,255,255,0.6)' }}>
+        <Text style={[styles.subtitle, { color: colors.labelMuted }]}>
           {student ? `${student.className} · Student #${student.id}` : 'Loading...'}
         </Text>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingTop: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: BOTTOM_NAV_CLEARANCE }}>
         {loading ? (
-          <ActivityIndicator size="large" color={colors.dark} style={{ marginTop: 40 }} />
+          <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 40 }} />
         ) : (
           <>
             {latestEvent && (
-              <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.lg, borderWidth: 1, borderColor: colors.borderCard, ...shadowStyle(colors, 'md') }}>
+              <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
                 {(() => {
-                  const config = getEventConfig(latestEvent.status, colors);
+                  const config = getEventCategory(latestEvent.status);
                   return (
                     <>
-                      <View style={{ width: 44, height: 44, borderRadius: RADIUS.md, backgroundColor: config.bg, alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name={config.icon} size={22} color={config.color} />
-                      </View>
+                      <AnimatedIcon
+                        iconName={config.icon}
+                        category={config.category}
+                        containerSize={40}
+                        containerRadius={12}
+                        size={20}
+                        showGlow={false}
+                      />
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>
                           {latestEvent.status === 'ARRIVED' ? 'You arrived at school' :
@@ -88,48 +94,50 @@ export default function StudentDashboardScreen() {
                           {latestEvent.gate} · {new Date(latestEvent.scannedAt).toLocaleTimeString()}
                         </Text>
                       </View>
-                      <Text style={{ fontSize: FONT.xs, color: colors.textMuted }}>
-                        {new Date(latestEvent.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Text>
+                      <CategoryBadge category={config.category} label={config.label} size="sm" showPulse={false} />
                     </>
                   );
                 })()}
-              </View>
+              </GlassCard>
             )}
 
             <View style={{ flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.xl }}>
-              <View style={{ flex: 1, backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, ...shadowStyle(colors, 'sm') }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.md }}>
-                  <View style={{ width: 32, height: 32, borderRadius: RADIUS.sm, backgroundColor: ACCENT.green.tint, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="trending-up" size={16} color={ACCENT.green.color} />
-                  </View>
-                  <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, letterSpacing: 0.5 }}>ATTENDANCE</Text>
+              <GlassCard style={{ flex: 1 }}>
+                <View style={styles.statHeader}>
+                  <AnimatedIcon iconName="trending-up" category="positive" containerSize={32} containerRadius={8} size={16} showGlow={false} showFloat={false} />
+                  <Text style={[styles.statLabel, { color: colors.labelMuted }]}>ATTENDANCE</Text>
                 </View>
-                <Text style={{ fontSize: FONT.hero, fontWeight: '700', color: colors.textPrimary, letterSpacing: -1 }}>{attendanceRate}</Text>
-                <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 4 }}>This term</Text>
-              </View>
-              <View style={{ flex: 1, backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xl, borderWidth: 1, borderColor: colors.borderCard, ...shadowStyle(colors, 'sm') }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.md }}>
-                  <View style={{ width: 32, height: 32, borderRadius: RADIUS.sm, backgroundColor: ACCENT.amber.tint, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="flame" size={16} color={ACCENT.amber.color} />
-                  </View>
-                  <Text style={{ fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, letterSpacing: 0.5 }}>STREAK</Text>
+                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{attendanceRate}</Text>
+                <Text style={[styles.statSub, { color: colors.textSecondary }]}>This term</Text>
+              </GlassCard>
+
+              <GlassCard style={{ flex: 1 }}>
+                <View style={styles.statHeader}>
+                  <AnimatedIcon iconName="flame" category="warning" containerSize={32} containerRadius={8} size={16} showGlow={false} showFloat={false} />
+                  <Text style={[styles.statLabel, { color: colors.labelMuted }]}>STREAK</Text>
                 </View>
-                <Text style={{ fontSize: FONT.hero, fontWeight: '700', color: colors.textPrimary, letterSpacing: -1 }}>{streak}</Text>
-                <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 4 }}>Days on time</Text>
-              </View>
+                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{streak}</Text>
+                <Text style={[styles.statSub, { color: colors.textSecondary }]}>Days on time</Text>
+              </GlassCard>
             </View>
 
-            <Text style={{ fontSize: FONT.xs, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginBottom: SPACING.md, marginLeft: 4 }}>RECENT ACTIVITY</Text>
-            <View style={{ backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, borderWidth: 1, borderColor: colors.borderCard, overflow: 'hidden', ...shadowStyle(colors, 'sm') }}>
+            <Text style={[styles.sectionLabel, { color: colors.labelMuted }]}>RECENT ACTIVITY</Text>
+            <GlassCard noPadding>
               {attendance.slice(0, 5).map((item: any, index: number) => {
-                const config = getEventConfig(item.status, colors);
+                const config = getEventCategory(item.status);
                 const isLast = index >= Math.min(attendance.length, 5) - 1;
                 return (
-                  <View key={index} style={{ flexDirection: 'row', alignItems: 'center', padding: SPACING.xl, gap: SPACING.md }}>
-                    <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: config.bg, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name={config.icon} size={18} color={config.color} />
-                    </View>
+                  <View key={index} style={[styles.feedRow, !isLast && { borderBottomWidth: 1, borderBottomColor: colors.divider }]}>
+                    <AnimatedIcon
+                      iconName={config.icon}
+                      category={config.category}
+                      containerSize={36}
+                      containerRadius={10}
+                      size={18}
+                      staggerIndex={index}
+                      showGlow={false}
+                      showFloat={false}
+                    />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>
                         {item.status === 'ARRIVED' ? 'Arrived at school' :
@@ -140,20 +148,62 @@ export default function StudentDashboardScreen() {
                     <Text style={{ fontSize: FONT.xs, color: colors.textMuted }}>
                       {new Date(item.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </Text>
-                    {!isLast && <View style={{ position: 'absolute', bottom: 0, left: 52, right: SPACING.xl, height: 1, backgroundColor: colors.borderCard }} />}
                   </View>
                 );
               })}
               {attendance.length === 0 && (
                 <View style={{ alignItems: 'center', padding: SPACING.xxl }}>
-                  <Ionicons name="document-text-outline" size={32} color={colors.textMuted} />
+                  <AnimatedIcon iconName="document-text-outline" category="info" containerSize={56} containerRadius={16} size={28} showGlow={false} showFloat={false} />
                   <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.md }}>No attendance records yet</Text>
                 </View>
               )}
-            </View>
+            </GlassCard>
           </>
         )}
-      </ScrollView>
+      </TabBarAwareScrollView>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    paddingTop: 56,
+    paddingHorizontal: SPACING.xl,
+    paddingBottom: SPACING.xxl,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.xl,
+  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  brandMark: {
+    width: 32,
+    height: 32,
+    borderRadius: RADIUS.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandName: { fontSize: FONT.md, fontWeight: '700' },
+  greeting: { fontSize: FONT.xxl, fontWeight: '800', letterSpacing: -0.5, marginBottom: 4 },
+  subtitle: { fontSize: FONT.sm, fontWeight: '500' },
+  statHeader: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.md },
+  statLabel: { fontSize: FONT.cardLabel, fontWeight: '800', letterSpacing: 1 },
+  statValue: { fontSize: FONT.hero, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  statSub: { fontSize: FONT.xs, marginTop: 4 },
+  sectionLabel: {
+    fontSize: FONT.cardLabel,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: SPACING.md,
+    marginLeft: SPACING.xs,
+  },
+  feedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: SPACING.lg,
+    gap: SPACING.md,
+  },
+});

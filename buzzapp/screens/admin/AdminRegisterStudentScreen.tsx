@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, Text, View, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton, Chip } from '../../src/components/UIComponents';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
+import { ScreenHeader, GlassCard, FormInput, PasswordInput, PrimaryButton, Chip, AuroraBackground, AnimatedIcon, CategoryBadge } from '../../src/components/UIComponents';
 
 const GRADES = ['JHS 1', 'JHS 2', 'JHS 3', 'SHS 1', 'SHS 2', 'SHS 3'];
 const CLASSES = ['A', 'B', 'C'];
 const GENDERS = [
-  { id: 'MALE', label: 'Male', icon: 'male-outline' as const },
-  { id: 'FEMALE', label: 'Female', icon: 'female-outline' as const },
+  { id: 'MALE', label: 'Male', icon: 'person-outline' as const },
+  { id: 'FEMALE', label: 'Female', icon: 'person-outline' as const },
 ];
 const TYPES = [
   { id: 'DAY', label: 'Day', icon: 'sunny-outline' as const },
@@ -74,6 +74,7 @@ export default function AdminRegisterStudentScreen() {
       style={[styles.root, { backgroundColor: colors.bgApp }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <AuroraBackground />
       <ScreenHeader
         title="Register Student"
         subtitle="Add a new student to the system"
@@ -81,17 +82,21 @@ export default function AdminRegisterStudentScreen() {
         onLeftPress={() => navigation.goBack()}
       />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView contentContainerStyle={styles.scroll}>
         {success ? (
-          <View style={[styles.successCard, { backgroundColor: ACCENT.green.tint }]}>
-            <View style={[styles.successIconWrap, { backgroundColor: ACCENT.green.color }]}>
-              <Ionicons name="checkmark" size={28} color="#FFFFFF" />
-            </View>
-            <Text style={[styles.successTitle, { color: ACCENT.green.color }]}>Student Registered</Text>
-            <Text style={[styles.successSub, { color: ACCENT.green.color }]}>{firstName} {lastName} added to {className}.</Text>
-          </View>
+          <GlassCard style={styles.successCard}>
+            <AnimatedIcon
+              iconName="checkmark-circle-outline"
+              category="positive"
+              containerSize={56}
+              containerRadius={28}
+              size={28}
+            />
+            <Text style={[styles.successTitle, { color: CATEGORY.positive.icon }]}>Student Registered</Text>
+            <Text style={[styles.successSub, { color: colors.textSecondary }]}>{firstName} {lastName} added to {className}.</Text>
+          </GlassCard>
         ) : (
-          <Card style={styles.cardPad}>
+          <GlassCard style={styles.cardPad}>
             <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Student Info</Text>
 
             <FormInput
@@ -153,9 +158,7 @@ export default function AdminRegisterStudentScreen() {
             {className !== '' && (
               <View style={styles.previewRow}>
                 <Text style={[styles.previewLabel, { color: colors.textSecondary }]}>Assigned class:</Text>
-                <View style={[styles.previewBadge, { backgroundColor: ACCENT.green.color }]}>
-                  <Text style={styles.previewBadgeText}>{className}</Text>
-                </View>
+                <CategoryBadge category="positive" label={className} size="md" showPulse={false} />
               </View>
             )}
 
@@ -186,9 +189,8 @@ export default function AdminRegisterStudentScreen() {
             </View>
 
             {error !== '' && (
-              <View style={[styles.errorBox, { backgroundColor: ACCENT.red.tint }]}>
-                <Ionicons name="alert-circle-outline" size={16} color={ACCENT.red.color} />
-                <Text style={[styles.errorText, { color: ACCENT.red.color }]}>{error}</Text>
+              <View style={[styles.errorBox, { backgroundColor: CATEGORY.negative.tintBg }]}>
+                <Text style={[styles.errorText, { color: CATEGORY.negative.icon }]}>{error}</Text>
               </View>
             )}
 
@@ -199,9 +201,9 @@ export default function AdminRegisterStudentScreen() {
               loading={loading}
               icon="person-add-outline"
             />
-          </Card>
+          </GlassCard>
         )}
-      </ScrollView>
+      </TabBarAwareScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -231,12 +233,6 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   previewLabel: { fontSize: FONT.sm },
-  previewBadge: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.sm,
-  },
-  previewBadgeText: { fontSize: FONT.sm, fontWeight: '600', color: '#FFFFFF' },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -247,19 +243,10 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: FONT.sm, fontWeight: '500', flex: 1 },
   successCard: {
-    borderRadius: RADIUS.xxl,
     padding: SPACING.xxxl,
     alignItems: 'center',
     marginTop: SPACING.xxxl,
   },
-  successIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.lg,
-  },
-  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginBottom: SPACING.sm },
+  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginTop: SPACING.lg, marginBottom: SPACING.sm },
   successSub: { fontSize: FONT.sm, textAlign: 'center' },
 });

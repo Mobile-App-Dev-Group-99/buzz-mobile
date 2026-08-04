@@ -227,8 +227,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         executor.submit {
             try {
-                val cmd = byteArrayOf(0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-                    0xFF.toByte(), 0x18, 0x06, 0x0C, 0x00, (slotId shr 8).toByte(), slotId.toByte())
+                val cmd = byteArrayOf(0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+                    0xFF.toByte(), 0x18.toByte(), 0x06.toByte(), 0x0C.toByte(), 0x00.toByte(), (slotId shr 8).toByte(), slotId.toByte())
                 sendCommand(cmd)
                 val response = readResponse()
                 if (response != null && response.size >= 10 && response[8] == 0x00.toByte()) {
@@ -251,8 +251,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         executor.submit {
             try {
-                val cmd = byteArrayOf(0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-                    0xFF.toByte(), 0x17, 0x04, 0x1D, 0x00)
+                val cmd = byteArrayOf(0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+                    0xFF.toByte(), 0x17.toByte(), 0x04.toByte(), 0x1D.toByte(), 0x00.toByte())
                 sendCommand(cmd)
                 val response = readResponse()
                 if (response != null && response.size >= 12 && response[8] == 0x00.toByte()) {
@@ -304,7 +304,7 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
             if (outEndpoint == null || inEndpoint == null) {
                 // Try bulk transfer endpoints for serial adapters
                 for (i in 0 until iface.endpointCount) {
-                    val ep = iface.getInterface(0)?.getEndpoint(i) ?: continue
+                    val ep = iface.getEndpoint(i)
                     if (ep.type == 2) {
                         if (ep.direction == 0) outEndpoint = ep
                         else inEndpoint = ep
@@ -408,16 +408,16 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
     private fun captureViaSerial(promise: Promise) {
         // Image capture command (0x50)
         val cmd = byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x50, 0x04, 0x00, 0x04, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x50.toByte(), 0x04.toByte(), 0x00.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte()
         )
         val response = sendSerialCommand(cmd)
 
         if (response != null && response.size >= 10 && response[8] == 0x00.toByte()) {
             // Image captured, now extract features (0x31)
             val extractCmd = byteArrayOf(
-                0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-                0x31, 0x04, 0x00, 0x03, 0x00, 0x00
+                0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+                0x31.toByte(), 0x04.toByte(), 0x00.toByte(), 0x03.toByte(), 0x00.toByte(), 0x00.toByte()
             )
             val extractResp = sendSerialCommand(extractCmd)
             if (extractResp != null && extractResp.size >= 10 && extractResp[8] == 0x00.toByte()) {
@@ -436,8 +436,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
     private fun identifyViaSerial(promise: Promise) {
         // First capture
         val captureCmd = byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x50, 0x04, 0x00, 0x04, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x50.toByte(), 0x04.toByte(), 0x00.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte()
         )
         val captureResp = sendSerialCommand(captureCmd)
         if (captureResp == null || captureResp.size < 10 || captureResp[8] != 0x00.toByte()) {
@@ -447,8 +447,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         // Extract features
         val extractCmd = byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x31, 0x04, 0x00, 0x03, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x31.toByte(), 0x04.toByte(), 0x00.toByte(), 0x03.toByte(), 0x00.toByte(), 0x00.toByte()
         )
         val extractResp = sendSerialCommand(extractCmd)
         if (extractResp == null || extractResp.size < 10 || extractResp[8] != 0x00.toByte()) {
@@ -458,8 +458,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         // Search template (0x34)
         val searchCmd = byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x34, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x34.toByte(), 0x08.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte()
         )
         val searchResp = sendSerialCommand(searchCmd)
         if (searchResp != null && searchResp.size >= 12 && searchResp[8] == 0x00.toByte()) {
@@ -473,8 +473,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
     private fun enrollViaSerial(studentId: Int, slotId: Int, promise: Promise) {
         // Capture first impression
         val capture1 = sendSerialCommand(byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x50, 0x04, 0x00, 0x04, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x50.toByte(), 0x04.toByte(), 0x00.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte()
         ))
         if (capture1 == null || capture1[8] != 0x00.toByte()) {
             promise.reject("ENROLL_FAILED", "Place finger for first impression")
@@ -483,8 +483,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         // Extract to char buffer 1
         val extract1 = sendSerialCommand(byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x31, 0x04, 0x00, 0x01, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x31.toByte(), 0x04.toByte(), 0x00.toByte(), 0x01.toByte(), 0x00.toByte(), 0x00.toByte()
         ))
         if (extract1 == null || extract1[8] != 0x00.toByte()) {
             promise.reject("ENROLL_FAILED", "Failed to capture first impression")
@@ -499,8 +499,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         // Capture second impression
         val capture2 = sendSerialCommand(byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x50, 0x04, 0x00, 0x04, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x50.toByte(), 0x04.toByte(), 0x00.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte()
         ))
         if (capture2 == null || capture2[8] != 0x00.toByte()) {
             promise.reject("ENROLL_FAILED", "Place finger for second impression")
@@ -509,8 +509,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         // Extract to char buffer 2
         val extract2 = sendSerialCommand(byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x31, 0x04, 0x00, 0x02, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x31.toByte(), 0x04.toByte(), 0x00.toByte(), 0x02.toByte(), 0x00.toByte(), 0x00.toByte()
         ))
         if (extract2 == null || extract2[8] != 0x00.toByte()) {
             promise.reject("ENROLL_FAILED", "Failed to capture second impression")
@@ -519,8 +519,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
 
         // Merge templates
         val merge = sendSerialCommand(byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x33, 0x04, 0x00, 0x03, 0x00, 0x00
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x33.toByte(), 0x04.toByte(), 0x00.toByte(), 0x03.toByte(), 0x00.toByte(), 0x00.toByte()
         ))
         if (merge == null || merge[8] != 0x00.toByte()) {
             promise.reject("ENROLL_FAILED", "Fingerprints don't match - try again")
@@ -530,8 +530,8 @@ class FingerprintModule(reactContext: ReactApplicationContext) :
         // Store template
         val actualSlot = if (slotId >= 0) slotId else studentId
         val store = sendSerialCommand(byteArrayOf(
-            0xEF, 0x01, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x35, 0x08, 0x00, 0x01,
+            0xEF.toByte(), 0x01.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+            0x35.toByte(), 0x08.toByte(), 0x00.toByte(), 0x01.toByte(),
             (actualSlot shr 8).toByte(), actualSlot.toByte(),
             (actualSlot shr 8).toByte(), actualSlot.toByte()
         ))

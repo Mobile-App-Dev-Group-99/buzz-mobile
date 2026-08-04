@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
 import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
-import { StatCard, ScreenHeader } from '../../src/components/UIComponents';
-import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { useTheme, SPACING, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { StatTile, GlassCard, AnimatedIcon, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
 
 export default function AdminDashboardScreen() {
-  const { colors } = useTheme();
+  const { colors, reducedMotion } = useTheme();
   const [summary, setSummary] = useState<any>(null);
   const [liveFeed, setLiveFeed] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,47 +35,47 @@ export default function AdminDashboardScreen() {
   const onExeat = summary?.onExeat || 0;
 
   const stats = [
-    { label: 'On Campus', value: present, icon: 'checkmark-circle-outline' as const, accent: ACCENT.green.color },
-    { label: 'Late', value: late, icon: 'time-outline' as const, accent: ACCENT.orange.color },
-    { label: 'Absent', value: absent, icon: 'close-circle-outline' as const, accent: ACCENT.red.color },
-    { label: 'On Exeat', value: onExeat, icon: 'walk-outline' as const, accent: ACCENT.blue.color },
+    { label: 'On Campus', value: present, icon: 'checkmark-circle-outline', category: 'positive' as const },
+    { label: 'Late', value: late, icon: 'time-outline', category: 'warning' as const },
+    { label: 'Absent', value: absent, icon: 'close-circle-outline', category: 'negative' as const },
+    { label: 'On Exeat', value: onExeat, icon: 'walk-outline', category: 'info' as const },
   ];
 
-  function getFeedStyle(status: string) {
-    if (status === 'ARRIVED') return { bg: ACCENT.green.tint, color: ACCENT.green.color, icon: 'arrow-down-circle-outline' as const, label: 'Arrived' };
-    if (status === 'LATE') return { bg: ACCENT.orange.tint, color: ACCENT.orange.color, icon: 'time-outline' as const, label: 'Late' };
-    if (status === 'DEPARTED') return { bg: ACCENT.blue.tint, color: ACCENT.blue.color, icon: 'arrow-up-circle-outline' as const, label: 'Departed' };
-    return { bg: ACCENT.red.tint, color: ACCENT.red.color, icon: 'alert-circle-outline' as const, label: status };
+  function getFeedCategory(status: string) {
+    if (status === 'ARRIVED') return { category: 'positive' as const, label: 'Arrived', icon: 'arrow-down-circle-outline' };
+    if (status === 'LATE') return { category: 'warning' as const, label: 'Late', icon: 'time-outline' };
+    if (status === 'DEPARTED') return { category: 'info' as const, label: 'Departed', icon: 'arrow-up-circle-outline' };
+    return { category: 'negative' as const, label: status, icon: 'alert-circle-outline' };
   }
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
-      <View style={[styles.header, { backgroundColor: colors.bgHeader }]}>
+      <AuroraBackground />
+
+      <View style={[styles.header, { backgroundColor: colors.bgScreenSurface }]}>
         <View style={styles.headerTop}>
           <View>
             <Text style={[styles.greeting, { color: colors.textSecondary }]}>Welcome back,</Text>
-            <Text style={[styles.title, { color: colors.textInverse }]}>{username}</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{username}</Text>
           </View>
-          <View style={[styles.liveBadge, { backgroundColor: ACCENT.green.tint }]}>
-            <View style={[styles.liveDot, { backgroundColor: ACCENT.green.color }]} />
-            <Text style={[styles.liveText, { color: ACCENT.green.color }]}>LIVE</Text>
-          </View>
+          <CategoryBadge category="positive" label="LIVE" />
         </View>
       </View>
 
-      <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView style={styles.body} contentContainerStyle={{ paddingBottom: BOTTOM_NAV_CLEARANCE }}>
         {loading ? (
           <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 60 }} />
         ) : (
           <>
             <View style={styles.statsGrid}>
-              {stats.map(stat => (
+              {stats.map((stat, i) => (
                 <View key={stat.label} style={styles.statWrap}>
-                  <StatCard
+                  <StatTile
                     label={stat.label}
                     value={stat.value}
-                    icon={stat.icon}
-                    accentColor={stat.accent}
+                    iconName={stat.icon}
+                    category={stat.category}
+                    staggerIndex={i}
                   />
                 </View>
               ))}
@@ -84,18 +83,26 @@ export default function AdminDashboardScreen() {
 
             {liveFeed.length > 0 && (
               <>
-                <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Live Activity</Text>
-                <View style={[styles.card, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}>
+                <Text style={[styles.sectionLabel, { color: colors.labelMuted }]}>Live Activity</Text>
+                <GlassCard noPadding>
                   {liveFeed.map((item: any, index: number) => {
-                    const feedStyle = getFeedStyle(item.status);
+                    const feed = getFeedCategory(item.status);
+                    const isLast = index >= liveFeed.length - 1;
                     return (
                       <View
                         key={item.id || index}
-                        style={[styles.feedRow, index < liveFeed.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.borderCard }]}
+                        style={[styles.feedRow, !isLast && { borderBottomWidth: 1, borderBottomColor: colors.divider }]}
                       >
-                        <View style={[styles.feedIconBadge, { backgroundColor: feedStyle.bg }]}>
-                          <Ionicons name={feedStyle.icon} size={18} color={feedStyle.color} />
-                        </View>
+                        <AnimatedIcon
+                          iconName={feed.icon}
+                          category={feed.category}
+                          containerSize={36}
+                          containerRadius={10}
+                          size={18}
+                          staggerIndex={index}
+                          showGlow={false}
+                          showFloat={false}
+                        />
                         <View style={styles.feedInfo}>
                           <Text style={[styles.feedName, { color: colors.textPrimary }]} numberOfLines={1}>
                             {item.studentName || 'Unknown'}
@@ -105,19 +112,16 @@ export default function AdminDashboardScreen() {
                             {item.scannedAt ? `  ${new Date(item.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
                           </Text>
                         </View>
-                        <View style={[styles.statusBadge, { backgroundColor: feedStyle.bg }]}>
-                          <Text style={[styles.statusText, { color: feedStyle.color }]}>{feedStyle.label}</Text>
-                        </View>
+                        <CategoryBadge category={feed.category} label={feed.label} size="sm" />
                       </View>
                     );
                   })}
-                </View>
+                </GlassCard>
               </>
             )}
           </>
         )}
-        <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
-      </ScrollView>
+      </TabBarAwareScrollView>
     </View>
   );
 }
@@ -134,18 +138,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  greeting: { fontSize: FONT.sm, marginBottom: SPACING.xs },
-  title: { fontSize: FONT.xxl, fontWeight: '700', letterSpacing: -0.5 },
-  liveBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.pill,
-  },
-  liveDot: { width: 7, height: 7, borderRadius: 4 },
-  liveText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  greeting: { fontSize: FONT.greeting, fontWeight: '500', marginBottom: 2 },
+  title: { fontSize: FONT.xxl, fontWeight: '800', letterSpacing: -0.5 },
   body: { flex: 1, paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg },
   statsGrid: {
     flexDirection: 'row',
@@ -155,18 +149,12 @@ const styles = StyleSheet.create({
   },
   statWrap: { flex: 1, minWidth: '46%' },
   sectionLabel: {
-    fontSize: FONT.xs,
-    fontWeight: '700',
+    fontSize: FONT.cardLabel,
+    fontWeight: '800',
     textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 1,
     marginBottom: SPACING.md,
     marginLeft: SPACING.xs,
-  },
-  card: {
-    borderRadius: RADIUS.xxl,
-    borderWidth: 1,
-    overflow: 'hidden',
-    marginBottom: SPACING.lg,
   },
   feedRow: {
     flexDirection: 'row',
@@ -174,20 +162,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     padding: SPACING.lg,
   },
-  feedIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   feedInfo: { flex: 1 },
   feedName: { fontSize: FONT.sm, fontWeight: '600' },
   feedMeta: { fontSize: FONT.xs, marginTop: 2 },
-  statusBadge: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.pill,
-  },
-  statusText: { fontSize: 10, fontWeight: '600' },
 });

@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
-import { ScreenHeader, Card, FormInput, PasswordInput, PrimaryButton, Chip } from '../../src/components/UIComponents';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
+import { ScreenHeader, GlassCard, FormInput, PasswordInput, PrimaryButton, Chip, AuroraBackground, AnimatedIcon, CategoryBadge } from '../../src/components/UIComponents';
 
 interface Student {
   id: number;
@@ -57,16 +57,23 @@ export default function AdminRegisterParentScreen() {
         firstName, lastName, phone: phone || undefined, email, password,
       });
 
+      const failedLinks: number[] = [];
       for (const studentId of selectedStudents) {
         try {
           await attendanceApi.post('/api/admin/link', {
             studentId,
             parentId: parentRes.data.id,
           });
-        } catch (linkErr) {}
+        } catch (linkErr) {
+          failedLinks.push(studentId);
+        }
       }
 
       setSuccess(true);
+      if (failedLinks.length > 0) {
+        const names = failedLinks.map(id => students.find(s => s.id === id)).filter(Boolean).map(s => `${s!.firstName} ${s!.lastName}`);
+        Alert.alert('Partial Success', `Parent registered, but linking failed for: ${names.join(', ')}`);
+      }
       setTimeout(() => {
         setSuccess(false);
         setFirstName('');
@@ -94,6 +101,7 @@ export default function AdminRegisterParentScreen() {
       style={[styles.root, { backgroundColor: colors.bgApp }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <AuroraBackground />
       <ScreenHeader
         title="Register Parent"
         subtitle="Add a parent and link to students"
@@ -101,17 +109,21 @@ export default function AdminRegisterParentScreen() {
         onLeftPress={() => navigation.goBack()}
       />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <TabBarAwareScrollView contentContainerStyle={styles.scroll}>
         {success ? (
-          <View style={[styles.successCard, { backgroundColor: ACCENT.green.tint }]}>
-            <View style={[styles.successIconWrap, { backgroundColor: ACCENT.green.color }]}>
-              <Ionicons name="checkmark" size={28} color="#FFFFFF" />
-            </View>
-            <Text style={[styles.successTitle, { color: ACCENT.green.color }]}>Parent Registered</Text>
-            <Text style={[styles.successSub, { color: ACCENT.green.color }]}>{firstName} {lastName} has been added.</Text>
-          </View>
+          <GlassCard style={styles.successCard}>
+            <AnimatedIcon
+              iconName="checkmark-circle-outline"
+              category="positive"
+              containerSize={56}
+              containerRadius={28}
+              size={28}
+            />
+            <Text style={[styles.successTitle, { color: CATEGORY.positive.icon }]}>Parent Registered</Text>
+            <Text style={[styles.successSub, { color: colors.textSecondary }]}>{firstName} {lastName} has been added.</Text>
+          </GlassCard>
         ) : (
-          <Card style={styles.cardPad}>
+          <GlassCard style={styles.cardPad}>
             <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>Parent Info</Text>
 
             <FormInput
@@ -159,7 +171,6 @@ export default function AdminRegisterParentScreen() {
               <ActivityIndicator size="small" color={colors.green} style={{ marginVertical: SPACING.lg }} />
             ) : students.length === 0 ? (
               <View style={[styles.emptyBox, { backgroundColor: colors.bgInput }]}>
-                <Ionicons name="people-outline" size={24} color={colors.textMuted} />
                 <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No students registered yet</Text>
               </View>
             ) : (
@@ -181,17 +192,18 @@ export default function AdminRegisterParentScreen() {
 
             {selectedStudents.length > 0 && (
               <View style={styles.selectedRow}>
-                <Ionicons name="checkmark-circle" size={14} color={ACCENT.green.color} />
-                <Text style={[styles.selectedCount, { color: ACCENT.green.color }]}>
-                  {selectedStudents.length} student{selectedStudents.length > 1 ? 's' : ''} selected
-                </Text>
+                <CategoryBadge
+                  category="positive"
+                  label={`${selectedStudents.length} student${selectedStudents.length > 1 ? 's' : ''} selected`}
+                  size="sm"
+                  showPulse={false}
+                />
               </View>
             )}
 
             {error !== '' && (
-              <View style={[styles.errorBox, { backgroundColor: ACCENT.red.tint }]}>
-                <Ionicons name="alert-circle-outline" size={16} color={ACCENT.red.color} />
-                <Text style={[styles.errorText, { color: ACCENT.red.color }]}>{error}</Text>
+              <View style={[styles.errorBox, { backgroundColor: CATEGORY.negative.tintBg }]}>
+                <Text style={[styles.errorText, { color: CATEGORY.negative.icon }]}>{error}</Text>
               </View>
             )}
 
@@ -202,9 +214,9 @@ export default function AdminRegisterParentScreen() {
               loading={loading}
               icon="person-add-outline"
             />
-          </Card>
+          </GlassCard>
         )}
-      </ScrollView>
+      </TabBarAwareScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -233,7 +245,6 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
     marginBottom: SPACING.lg,
   },
-  selectedCount: { fontSize: FONT.sm, fontWeight: '600' },
   emptyBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -253,19 +264,10 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: FONT.sm, fontWeight: '500', flex: 1 },
   successCard: {
-    borderRadius: RADIUS.xxl,
     padding: SPACING.xxxl,
     alignItems: 'center',
     marginTop: SPACING.xxxl,
   },
-  successIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.lg,
-  },
-  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginBottom: SPACING.sm },
+  successTitle: { fontSize: FONT.xl, fontWeight: '700', marginTop: SPACING.lg, marginBottom: SPACING.sm },
   successSub: { fontSize: FONT.sm, textAlign: 'center' },
 });

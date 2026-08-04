@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { TabBarAwareScrollView } from '../src/components/TabBarAwareScrollView';
 import * as SecureStore from 'expo-secure-store';
 import { authApi } from '../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../src/context/ThemeContext';
-import { Ionicons } from '@expo/vector-icons';
+import { useTheme, SPACING, RADIUS, FONT, CATEGORY } from '../src/context/ThemeContext';
+import { GlassCard, AnimatedIcon, AuroraBackground, ScreenHeader, FormInput, PasswordInput, PrimaryButton } from '../src/components/UIComponents';
 
 const AUTOFILL_PROPS = Platform.OS === 'ios'
   ? { textContentType: 'none' as const, autoComplete: 'off' as const }
@@ -25,7 +26,6 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
   const [adminUsername, setAdminUsername] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -75,206 +75,148 @@ export default function OnboardSchoolScreen({ onLogin, onBack }: { onLogin?: (ro
     }
   }
 
-  const s = styles(colors);
-
   return (
-    <KeyboardAvoidingView
-      style={s.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={s.header}>
-        <TouchableOpacity style={s.backBtn} onPress={onBack} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Onboard School</Text>
-        <View style={{ width: 22 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bgApp }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <AuroraBackground />
+      <ScreenHeader title="Onboard School" leftIcon="chevron-back" onLeftPress={onBack} />
+      <TabBarAwareScrollView contentContainerStyle={s.scroll}>
         <View style={s.pageTitleArea}>
-          <Text style={s.pageTitle}>Let's get started</Text>
-          <Text style={s.pageSubtitle}>Set up your school and create the first admin account</Text>
+          <Text style={[s.pageTitle, { color: colors.textPrimary }]}>Let's get started</Text>
+          <Text style={[s.pageSubtitle, { color: colors.textSecondary }]}>Set up your school and create the first admin account</Text>
         </View>
 
-        <View style={s.card}>
-          <Text style={s.sectionLabel}>School Information</Text>
-
-          <View style={s.inputGroup}>
-            <Text style={s.inputLabel}>School Name</Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. KNUST Senior High"
-              placeholderTextColor={colors.textMuted}
-              value={schoolName}
-              onChangeText={(t) => { setSchoolName(t); setError(''); }}
-              autoComplete="off"
-              textContentType="organizationName"
-            />
+        <GlassCard style={s.card}>
+          <View style={s.sectionRow}>
+            <AnimatedIcon iconName="school" category="positive" containerSize={32} containerRadius={8} size={16} showGlow={false} showFloat={false} />
+            <Text style={[s.sectionLabel, { color: colors.labelMuted }]}>School Information</Text>
           </View>
 
-          <View style={s.inputGroup}>
-            <Text style={s.inputLabel}>Location</Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. Kumasi"
-              placeholderTextColor={colors.textMuted}
-              value={location}
-              onChangeText={(t) => { setLocation(t); setError(''); }}
-              autoComplete="off"
-              textContentType="addressCity"
-              importantForAutofill="no"
-            />
-          </View>
-        </View>
+          <FormInput
+            label="School Name"
+            value={schoolName}
+            onChangeText={(t) => { setSchoolName(t); setError(''); }}
+            placeholder="e.g. KNUST Senior High"
+          />
 
-        <View style={s.card}>
-          <Text style={s.sectionLabel}>School Level</Text>
+          <FormInput
+            label="Location"
+            value={location}
+            onChangeText={(t) => { setLocation(t); setError(''); }}
+            placeholder="e.g. Kumasi"
+          />
+        </GlassCard>
+
+        <GlassCard style={s.card}>
+          <View style={s.sectionRow}>
+            <AnimatedIcon iconName="home" category="info" containerSize={32} containerRadius={8} size={16} showGlow={false} showFloat={false} />
+            <Text style={[s.sectionLabel, { color: colors.labelMuted }]}>School Level</Text>
+          </View>
           <View style={s.levelGrid}>
-            {LEVELS.map(l => (
-              <TouchableOpacity
-                key={l.id}
-                style={[s.levelCard, level === l.id && s.levelCardActive]}
-                onPress={() => { setLevel(l.id); setError(''); }}
-              >
-                <Ionicons
-                  name={level === l.id ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={18}
-                  color={level === l.id ? colors.greenDark : colors.textSecondary}
-                />
-                <Text style={[s.levelLabel, level === l.id && s.levelLabelActive]}>{l.label}</Text>
-              </TouchableOpacity>
-            ))}
+            {LEVELS.map(l => {
+              const isActive = level === l.id;
+              return (
+                <TouchableOpacity
+                  key={l.id}
+                  style={[s.levelCard, { backgroundColor: isActive ? CATEGORY.positive.tintBg : colors.bgInput, borderColor: isActive ? CATEGORY.positive.ring : colors.borderInput }]}
+                  onPress={() => { setLevel(l.id); setError(''); }}
+                >
+                  <AnimatedIcon
+                    iconName={isActive ? 'checkmark-circle' : 'ellipse-outline'}
+                    category={isActive ? 'positive' : 'info'}
+                    containerSize={24}
+                    containerRadius={6}
+                    size={12}
+                    showGlow={false}
+                    showFloat={false}
+                  />
+                  <Text style={[s.levelLabel, { color: isActive ? CATEGORY.positive.icon : colors.textPrimary }]}>{l.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-        </View>
+        </GlassCard>
 
-        <View style={s.card}>
-          <Text style={s.sectionLabel}>Admin Account</Text>
-
-          <View style={s.inputGroup}>
-            <Text style={s.inputLabel}>Username</Text>
-            <TextInput
-              style={s.input}
-              placeholder="Your admin username"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              value={adminUsername}
-              onChangeText={(t) => { setAdminUsername(t); setError(''); }}
-              autoComplete="username"
-              textContentType="username"
-              importantForAutofill="yes"
-            />
+        <GlassCard style={s.card}>
+          <View style={s.sectionRow}>
+            <AnimatedIcon iconName="person" category="info" containerSize={32} containerRadius={8} size={16} showGlow={false} showFloat={false} />
+            <Text style={[s.sectionLabel, { color: colors.labelMuted }]}>Admin Account</Text>
           </View>
 
-          <View style={s.inputGroup}>
-            <Text style={s.inputLabel}>Email Address</Text>
-            <TextInput
-              style={s.input}
-              placeholder="admin@school.edu.gh"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={adminEmail}
-              onChangeText={(t) => { setAdminEmail(t); setError(''); }}
-              autoComplete="email"
-              textContentType="emailAddress"
-              importantForAutofill="yes"
-            />
-          </View>
+          <FormInput
+            label="Username"
+            value={adminUsername}
+            onChangeText={(t) => { setAdminUsername(t); setError(''); }}
+            placeholder="Your admin username"
+            autoCapitalize="none"
+          />
 
-          <View style={s.inputGroup}>
-            <Text style={s.inputLabel}>Password</Text>
-            <View style={s.inputWrap}>
-              <TextInput
-                style={s.inputInner}
-                placeholder="Create a strong password"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry={!showPassword}
-                value={adminPassword}
-                onChangeText={(t) => { setAdminPassword(t); setError(''); }}
-                autoComplete="new-password"
-                textContentType="newPassword"
-                importantForAutofill="yes"
-              />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
+          <FormInput
+            label="Email Address"
+            value={adminEmail}
+            onChangeText={(t) => { setAdminEmail(t); setError(''); }}
+            placeholder="admin@school.edu.gh"
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+
+          <PasswordInput
+            label="Password"
+            value={adminPassword}
+            onChangeText={(t) => { setAdminPassword(t); setError(''); }}
+            placeholder="Create a strong password"
+          />
+        </GlassCard>
 
         {error !== '' && (
-          <View style={s.errorBox}>
-            <Ionicons name="alert-circle" size={16} color={colors.red} />
-            <Text style={s.errorText}>{error}</Text>
+          <View style={[s.errorBox, { backgroundColor: CATEGORY.negative.tintBg }]}>
+            <AnimatedIcon iconName="alert-circle" category="negative" containerSize={28} containerRadius={8} size={14} showGlow={false} showFloat={false} />
+            <Text style={[s.errorText, { color: CATEGORY.negative.icon }]}>{error}</Text>
           </View>
         )}
 
         {submitted ? (
-          <View style={s.successCard}>
-            <View style={s.successIconWrap}>
-              <Ionicons name="checkmark" size={32} color={colors.white} />
-            </View>
-            <Text style={s.successTitle}>School Onboarded!</Text>
-            <Text style={s.successSub}>Setting up your admin dashboard...</Text>
-          </View>
+          <GlassCard style={s.successCard}>
+            <AnimatedIcon iconName="checkmark-circle" category="positive" containerSize={56} containerRadius={28} size={28} />
+            <Text style={[s.successTitle, { color: CATEGORY.positive.icon }]}>School Onboarded!</Text>
+            <Text style={[s.successSub, { color: colors.textSecondary }]}>Setting up your admin dashboard...</Text>
+          </GlassCard>
         ) : (
-          <TouchableOpacity
-            style={[s.submitBtn, !allFilled && s.submitBtnDisabled]}
+          <PrimaryButton
+            title="Onboard School"
             onPress={handleSubmit}
+            loading={loading}
             disabled={!allFilled || loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.white} size="small" />
-            ) : (
-              <Text style={s.submitBtnText}>Onboard School</Text>
-            )}
-          </TouchableOpacity>
+          />
         )}
 
         <TouchableOpacity style={s.backLink} onPress={onBack}>
-          <Ionicons name="arrow-back" size={14} color={colors.green} />
-          <Text style={s.backLinkText}>Back to Sign In</Text>
+          <AnimatedIcon iconName="chevron-back" category="positive" containerSize={24} containerRadius={6} size={12} showGlow={false} showFloat={false} />
+          <Text style={[s.backLinkText, { color: CATEGORY.positive.icon }]}>Back to Sign In</Text>
         </TouchableOpacity>
 
-        <Text style={s.version}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026 · KNUST</Text>
-      </ScrollView>
+        <Text style={[s.version, { color: colors.textMuted }]}>BuzzApp v1.0.0 · Group 99 · CodeQuest 2026 · KNUST</Text>
+      </TabBarAwareScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function styles(colors: any) {
-  return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.bgApp },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.bgHeader, paddingTop: 50, paddingBottom: 16, paddingHorizontal: SPACING.lg },
-    backBtn: { padding: 4 },
-    headerTitle: { fontSize: FONT.lg, fontWeight: '700', color: colors.white },
-    scroll: { flexGrow: 1, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xxxl },
-    pageTitleArea: { paddingTop: SPACING.xl, paddingBottom: SPACING.md },
-    pageTitle: { fontSize: FONT.xl, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 },
-    pageSubtitle: { fontSize: FONT.sm, color: colors.textSecondary },
-    card: { backgroundColor: colors.bgCard, borderRadius: RADIUS.xxl, padding: SPACING.xxl, marginBottom: SPACING.md, ...shadowStyle(colors, 'sm'), borderWidth: 1, borderColor: colors.borderCard },
-    sectionLabel: { fontSize: FONT.xs, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: SPACING.md },
-    inputGroup: { marginBottom: SPACING.lg },
-    inputLabel: { fontSize: FONT.xs, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
-    input: { borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, height: 52, fontSize: FONT.md, color: colors.textPrimary, backgroundColor: colors.bgInput },
-    inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.borderInput, borderRadius: RADIUS.md, paddingHorizontal: SPACING.lg, height: 52, backgroundColor: colors.bgInput, gap: 8 },
-    inputInner: { flex: 1, fontSize: FONT.md, color: colors.textPrimary },
-    levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-    levelCard: { flex: 1, minWidth: '28%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.bgInput, borderRadius: RADIUS.md, paddingVertical: SPACING.md, borderWidth: 1.5, borderColor: colors.borderInput },
-    levelCardActive: { borderColor: colors.green, backgroundColor: colors.greenLight },
-    levelLabel: { fontSize: FONT.sm, fontWeight: '500', color: colors.textPrimary, textAlign: 'center' },
-    levelLabelActive: { color: colors.greenDark, fontWeight: '600' },
-    errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.redLight, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.lg },
-    errorText: { fontSize: FONT.xs, color: colors.red, fontWeight: '500', flex: 1 },
-    submitBtn: { backgroundColor: colors.green, borderRadius: RADIUS.md, height: 52, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.lg },
-    submitBtnDisabled: { backgroundColor: colors.borderInput, opacity: 0.6 },
-    submitBtnText: { fontSize: FONT.md, fontWeight: '700', color: colors.white },
-    successCard: { backgroundColor: colors.greenLight, borderRadius: RADIUS.xxl, padding: SPACING.xxl, alignItems: 'center', marginBottom: SPACING.lg },
-    successIconWrap: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md },
-    successTitle: { fontSize: FONT.lg, fontWeight: '700', color: colors.greenDark, marginBottom: SPACING.xs },
-    successSub: { fontSize: FONT.sm, color: colors.greenDark, textAlign: 'center', lineHeight: 20 },
-    backLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: SPACING.xl },
-    backLinkText: { fontSize: FONT.sm, color: colors.green, fontWeight: '600' },
-    version: { fontSize: 10, color: colors.textMuted, textAlign: 'center' },
-  });
-}
+const s = StyleSheet.create({
+  scroll: { flexGrow: 1, paddingHorizontal: SPACING.lg, paddingBottom: SPACING.xxxl },
+  pageTitleArea: { paddingTop: SPACING.xl, paddingBottom: SPACING.md },
+  pageTitle: { fontSize: FONT.xl, fontWeight: '700', marginBottom: 4 },
+  pageSubtitle: { fontSize: FONT.sm },
+  card: { marginBottom: SPACING.md },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginBottom: SPACING.lg },
+  sectionLabel: { fontSize: FONT.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
+  levelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  levelCard: { flex: 1, minWidth: '28%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: RADIUS.md, paddingVertical: SPACING.md, borderWidth: 1.5 },
+  levelLabel: { fontSize: FONT.sm, fontWeight: '500', textAlign: 'center' },
+  errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.lg },
+  errorText: { fontSize: FONT.xs, fontWeight: '500', flex: 1 },
+  successCard: { alignItems: 'center', marginBottom: SPACING.lg },
+  successTitle: { fontSize: FONT.lg, fontWeight: '700', marginTop: SPACING.md, marginBottom: SPACING.xs },
+  successSub: { fontSize: FONT.sm, textAlign: 'center', lineHeight: 20 },
+  backLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: SPACING.xl },
+  backLinkText: { fontSize: FONT.sm, fontWeight: '600' },
+  version: { fontSize: 10, textAlign: 'center' },
+});

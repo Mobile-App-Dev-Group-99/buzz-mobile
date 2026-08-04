@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, FlatList, ActivityIndicator, RefreshControl, TouchableOpacity, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { TabBarAwareFlatList } from '../../src/components/TabBarAwareFlatList';
 import { attendanceApi, adminApi } from '../../src/services/api';
-import { useTheme, ACCENT, SPACING, RADIUS, FONT, shadowStyle } from '../../src/context/ThemeContext';
-import { ScreenHeader, EmptyState, Avatar, Badge } from '../../src/components/UIComponents';
+import { useTheme, SPACING, FONT, CATEGORY } from '../../src/context/ThemeContext';
+import { ScreenHeader, EmptyState, Avatar, GlassCard, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
 import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 interface Student {
@@ -67,53 +67,55 @@ export default function AdminStudentsScreen() {
   }
 
   function renderItem({ item }: { item: Student }) {
-    const genderBadge = item.gender
-      ? {
-          label: item.gender === 'MALE' ? 'M' : 'F',
-          color: item.gender === 'MALE' ? ACCENT.blue.color : ACCENT.purple.color,
-          bg: item.gender === 'MALE' ? ACCENT.blue.tint : ACCENT.purple.tint,
-        }
-      : null;
+    const genderCategory = item.gender === 'MALE' ? 'info' as const : 'positive' as const;
+    const genderLabel = item.gender === 'MALE' ? 'M' : item.gender === 'FEMALE' ? 'F' : null;
 
     return (
-      <TouchableOpacity
-        style={[styles.card, { backgroundColor: colors.bgCard, borderColor: colors.borderCard }, shadowStyle(colors, 'sm')]}
-        onLongPress={() => handleDelete(item)}
-        activeOpacity={0.7}
+      <GlassCard
+        style={styles.card}
+        onPress={() => {
+          Alert.alert(
+            `${item.firstName} ${item.lastName}`,
+            `Class: ${item.className}\nGender: ${item.gender || 'N/A'}\nType: ${item.studentType || 'N/A'}`,
+            [{ text: 'OK' }]
+          );
+        }}
       >
-        <Avatar name={`${item.firstName} ${item.lastName}`} size={44} />
-        <View style={styles.cardBody}>
-          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-            {item.firstName} {item.lastName}
-          </Text>
-          <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-            {item.className}
-            {item.studentType ? `  ·  ${item.studentType}` : ''}
-          </Text>
+        <View style={styles.cardInner}>
+          <Avatar name={`${item.firstName} ${item.lastName}`} size={44} />
+          <View style={styles.cardBody}>
+            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+              {item.firstName} {item.lastName}
+            </Text>
+            <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+              {item.className}
+              {item.studentType ? `  ·  ${item.studentType}` : ''}
+            </Text>
+          </View>
+          {genderLabel && <CategoryBadge category={genderCategory} label={genderLabel} size="sm" showPulse={false} />}
         </View>
-        {genderBadge && <Badge label={genderBadge.label} color={genderBadge.color} bg={genderBadge.bg} />}
-      </TouchableOpacity>
+      </GlassCard>
     );
   }
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
+      <AuroraBackground />
       <ScreenHeader
         title="Students"
         subtitle={`${students.length} registered`}
         rightIcon="notifications-outline"
-        onRightPress={() => {}}
+        onRightPress={() => Alert.alert('Notifications', 'No new notifications')}
       />
 
       {loading ? (
         <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 60 }} />
       ) : (
-        <FlatList
+        <TabBarAwareFlatList
           data={students}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.body}
-          showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} />}
           ListEmptyComponent={
             <EmptyState
@@ -133,12 +135,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
   card: {
+    marginBottom: SPACING.md,
+  },
+  cardInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: RADIUS.xxl,
-    borderWidth: 1,
-    padding: SPACING.lg,
-    marginBottom: SPACING.md,
     gap: SPACING.md,
   },
   cardBody: { flex: 1 },
