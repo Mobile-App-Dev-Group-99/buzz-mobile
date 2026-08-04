@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, Text, View, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
-import { attendanceApi } from '../../src/services/api';
+import { attendanceApi, selfService } from '../../src/services/api';
 import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { GlassCard, AnimatedIcon, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
 
@@ -17,26 +18,68 @@ export default function StudentDashboardScreen() {
   const [attendance, setAttendance] = useState<any[]>([]);
   const [termSummary, setTermSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [checkingIn, setCheckingIn] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const meRes = await attendanceApi.get('/api/student/me');
-        setStudent(meRes.data);
-        const [attRes, termRes] = await Promise.all([
-          attendanceApi.get(`/api/attendance/student/${meRes.data.id}`),
-          attendanceApi.get(`/api/attendance/student/${meRes.data.id}/term`),
-        ]);
-        setAttendance(attRes.data);
-        setTermSummary(termRes.data);
-      } catch (e) { console.warn('Failed:', e); }
-      setLoading(false);
-    })();
+  const loadData = useCallback(async () => {
+    try {
+      const meRes = await attendanceApi.get('/api/student/me');
+      setStudent(meRes.data);
+      const [attRes, termRes] = await Promise.all([
+        attendanceApi.get(`/api/attendance/student/${meRes.data.id}`),
+        attendanceApi.get(`/api/attendance/student/${meRes.data.id}/term`),
+      ]);
+      setAttendance(attRes.data);
+      setTermSummary(termRes.data);
+    } catch (e) { console.warn('Failed:', e); }
+    setLoading(false);
   }, []);
+
+  useEffect(() => { loadData(); }, [loadData]);
 
   const latestEvent = attendance.length > 0 ? attendance[0] : null;
   const attendanceRate = termSummary?.percentage ? `${Math.round(termSummary.percentage)}%` : '—';
   const streak = termSummary?.currentStreak || 0;
+
+  const alreadyCheckedIn = !!latestEvent &&
+    latestEvent.scannedAt && new Date(latestEvent.scannedAt).toDateString() === new Date().toDateString() &&
+    (latestEvent.status === 'ARRIVED' || latestEvent.status === 'LATE');
+
+  const handlePhoneCheckIn = useCallback(async () => {
+    if (checkingIn) return;
+    setCheckingIn(true);
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      if (!hasHardware) {
+        Alert.alert('Unavailable', 'This phone has no fingerprint or face unlock hardware.');
+        return;
+      }
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+      if (!isEnrolled) {
+        Alert.alert('No Biometrics', 'Enroll a fingerprint or face in your phone settings first.');
+        return;
+      }
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Confirm it is you to check in',
+        cancelLabel: 'Cancel',
+      });
+      if (!result.success) return;
+
+      const res = await selfService.checkIn();
+      const data = res.data;
+      const status = (data.status || '').toUpperCase();
+      const time = new Date(data.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      Alert.alert(
+        status === 'LATE' ? 'Checked in — late' : 'Checked in!',
+        `${data.studentName} · ${status === 'LATE' ? 'Late arrival' : 'Arrived'} at ${time}`
+      );
+      await loadData();
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e?.message || 'Check-in failed';
+      Alert.alert('Check-in failed', msg);
+    } finally {
+      setCheckingIn(false);
+    }
+  }, [checkingIn, loadData]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -71,6 +114,34 @@ export default function StudentDashboardScreen() {
           <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 40 }} />
         ) : (
           <>
+            {alreadyCheckedIn ? (
+              <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                <AnimatedIcon iconName="checkmark-circle" category="positive" containerSize={40} containerRadius={12} size={20} showGlow={false} showFloat={false} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>Checked in today</Text>
+                  <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>
+                    {new Date(latestEvent.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {latestEvent.gate}
+                  </Text>
+                </View>
+                <CategoryBadge category="positive" label="DONE" size="sm" showPulse={false} />
+              </GlassCard>
+            ) : (
+              <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
+                <AnimatedIcon iconName="finger-print" category="positive" containerSize={40} containerRadius={12} size={20} showGlow={false} showFloat={false} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>Self check-in</Text>
+                  <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>Verify it is you with your phone's fingerprint</Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.checkInBtn, { backgroundColor: CATEGORY.positive.icon }]}
+                  onPress={handlePhoneCheckIn}
+                  disabled={checkingIn}
+                >
+                  <Text style={styles.checkInBtnText}>{checkingIn ? '...' : 'Check In'}</Text>
+                </TouchableOpacity>
+              </GlassCard>
+            )}
+
             {latestEvent && (
               <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
                 {(() => {
@@ -206,4 +277,10 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     gap: SPACING.md,
   },
+  checkInBtn: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+  },
+  checkInBtnText: { fontSize: FONT.sm, fontWeight: '700', color: '#fff' },
 });
