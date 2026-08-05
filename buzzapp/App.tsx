@@ -42,7 +42,7 @@ import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
 import AdminEnrollScreen from './screens/admin/AdminEnrollScreen';
 import AdminReportsScreen from './screens/admin/AdminReportsScreen';
 import ParentExeatScreen from './screens/parent/ParentExeatScreen';
-import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
+import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler, warmUpBackends } from './src/services/api';
 
 type UserRole = 'PARENT' | 'TEACHER' | 'GATE_ATTENDANT' | 'STUDENT' | 'ADMIN';
 interface LoggedInUser { role: UserRole; name: string; }
@@ -418,6 +418,11 @@ const hs = StyleSheet.create({
 // ─── Main App ───
 export default function App() {
   useImmersiveMode();
+
+  useEffect(() => {
+    warmUpBackends();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <NetworkProvider>

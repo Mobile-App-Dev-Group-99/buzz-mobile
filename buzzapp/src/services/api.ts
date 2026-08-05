@@ -89,12 +89,37 @@ function makeClient(baseURL: string): AxiosInstance {
     }
   );
 
+  // Stale-while-revalidate: for GETs, return the cached copy immediately
+  // (if any) and refresh it in the background so screens render instantly.
+  const originalRequest = client.request.bind(client);
+  (client as any).request = (config: AxiosRequestConfig): Promise<any> => {
+    if ((config.method || 'get').toUpperCase() !== 'GET') {
+      return originalRequest(config);
+    }
+    const key = cacheKey(config);
+    return getCache(key).then((cached: any): any => {
+      if (cached !== null) {
+        originalRequest(config).catch(() => {});
+        return Promise.resolve({ data: cached, _fromCache: true });
+      }
+      return originalRequest(config);
+    });
+  };
+
   return client;
 }
 
 export const authApi = makeClient(AUTH_BASE);
 export const attendanceApi = makeClient(ATTENDANCE_BASE);
 export const safetyApi = makeClient(SAFETY_BASE);
+
+// Fire lightweight requests on app start so the free-tier instances are
+// already warm by the time the user logs in / opens a screen.
+export function warmUpBackends() {
+  [authApi, attendanceApi, safetyApi].forEach((client) => {
+    client.get('/').catch(() => {});
+  });
+}
 
 export const biometricApi = {
   verify: (slotId: number) => attendanceApi.post('/api/biometric/verify', { slotId }),
