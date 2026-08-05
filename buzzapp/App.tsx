@@ -13,6 +13,7 @@ import { TabBarVisibilityProvider, useTabBarVisibility } from './src/context/Tab
 import { NotificationsProvider, useNotifications } from './src/context/NotificationsContext';
 import { registerForPushNotificationsAsync } from './src/services/notifications';
 import { TabBarAwareScrollView } from './src/components/TabBarAwareScrollView';
+import { useImmersiveMode } from './src/hooks/useImmersiveMode';
 import { NetworkProvider } from './src/context/NetworkContext';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import NotificationsScreen from './screens/NotificationsScreen';
@@ -414,12 +415,14 @@ const hs = StyleSheet.create({
 
 // ─── Main App ───
 export default function App() {
+  useImmersiveMode();
   return (
     <SafeAreaProvider>
       <NetworkProvider>
         <ThemeProvider>
           <NotificationsProvider>
             <View style={{ flex: 1 }}>
+              <StatusBar hidden={Platform.OS === 'android'} />
               <OfflineBanner />
               <AppInner />
             </View>
