@@ -151,6 +151,7 @@ export default function TeacherHomeScreen() {
             <Text style={{ fontSize: FONT.xxl, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 }}>{className}</Text>
             <Text style={{ fontSize: FONT.sm, color: colors.textSecondary, marginTop: SPACING.xs }}>Class Roster · {roster.length} students</Text>
           </View>
+          <AnimatedIcon iconName="finger-print" category="positive" containerSize={40} containerRadius={12} size={20} showGlow={false} />
         </View>
       </View>
 
