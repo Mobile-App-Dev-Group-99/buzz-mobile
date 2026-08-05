@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -66,6 +66,8 @@ function getTabConfig(name: string): { icon: string; label: string } {
     'Messages': { icon: 'mail-outline', label: 'Messages' },
     'Actions': { icon: 'apps-outline', label: 'Actions' },
     'Reports': { icon: 'stats-chart-outline', label: 'Reports' },
+    'Teachers': { icon: 'person-done-outline', label: 'Teachers' },
+    'Parents': { icon: 'people', label: 'Parents' },
   };
   return map[name] || { icon: 'ellipse-outline', label: name };
 }
@@ -111,32 +113,53 @@ function FloatingTabBar({ state, navigation, colors }: any) {
   const { routes, index } = state;
   const { tabBarTranslateY } = useTabBarVisibility();
   const { unreadCount } = useNotifications();
+  const scrollRef = useRef<ScrollView>(null);
 
   const animatedWrapStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: tabBarTranslateY.value }],
   }));
 
+  // Scroll the focused tab into view so it's never hidden off-screen
+  useEffect(() => {
+    if (routes.length <= 5) return;
+    const itemWidth = navStyles.item.width + navStyles.item.marginHorizontal * 2;
+    const targetX = Math.max(0, index * itemWidth - (itemWidth * 2));
+    scrollRef.current?.scrollTo({ x: targetX, animated: true });
+  }, [index, routes.length]);
+
+  const scrollable = routes.length > 5;
+
   return (
     <Animated.View style={[navStyles.outerWrap, animatedWrapStyle, { paddingBottom: Platform.OS === 'ios' ? 28 : 12 }]}>
       <View style={[navStyles.pill, { backgroundColor: colors.glassBg }, shadowStyle(colors, 'lg')]}>
-        {routes.map((route: any, i: number) => {
-          const focused = i === index;
-          const config = getTabConfig(route.name);
-          const badge = route.name === 'Alerts' ? unreadCount : 0;
-          return (
-            <TouchableOpacity
-              key={route.name}
-              style={navStyles.item}
-              onPress={() => navigation.navigate(route.name)}
-              activeOpacity={0.7}
-            >
-              <TabIcon iconName={config.icon} focused={focused} colors={colors} badge={badge} />
-              <Text style={[navStyles.label, { color: focused ? colors.textPrimary : colors.navInactive, fontWeight: focused ? '800' : '500' }]}>
-                {config.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+          contentContainerStyle={navStyles.scrollContent}
+        >
+          {routes.map((route: any, i: number) => {
+            const focused = i === index;
+            const config = getTabConfig(route.name);
+            const badge = route.name === 'Alerts' ? unreadCount : 0;
+            return (
+              <TouchableOpacity
+                key={route.name}
+                style={[navStyles.item, !scrollable && { flex: 1 }]}
+                onPress={() => navigation.navigate(route.name)}
+                activeOpacity={0.7}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+              >
+                <TabIcon iconName={config.icon} focused={focused} colors={colors} badge={badge} />
+                <Text style={[navStyles.label, { color: focused ? colors.textPrimary : colors.navInactive, fontWeight: focused ? '800' : '500' }]} numberOfLines={1}>
+                  {config.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
     </Animated.View>
   );
@@ -154,8 +177,15 @@ const navStyles = StyleSheet.create({
     justifyContent: 'space-around',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.6)',
+    maxWidth: 560,
+    overflow: 'hidden',
   },
-  item: { alignItems: 'center', flex: 1 },
+  scrollContent: { alignItems: 'center' },
+  item: {
+    alignItems: 'center',
+    width: 72,
+    marginHorizontal: 2,
+  },
   iconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 2, overflow: 'hidden' },
   activePill: {
     ...StyleSheet.absoluteFillObject,

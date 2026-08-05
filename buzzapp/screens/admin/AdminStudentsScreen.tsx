@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { TabBarAwareFlatList } from '../../src/components/TabBarAwareFlatList';
 import { attendanceApi, adminApi } from '../../src/services/api';
 import { useTheme, SPACING, FONT, CATEGORY } from '../../src/context/ThemeContext';
 import { ScreenHeader, EmptyState, Avatar, GlassCard, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
+import { OverflowMenu, UserDetailModal, type UserInfo } from '../../src/components/AdminUserMenu';
 import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 interface Student {
@@ -20,6 +21,7 @@ export default function AdminStudentsScreen() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [detail, setDetail] = useState<UserInfo | null>(null);
 
   const fetchStudents = useCallback(async () => {
     try {
@@ -47,7 +49,7 @@ export default function AdminStudentsScreen() {
   function handleDelete(student: Student) {
     Alert.alert(
       'Delete Student',
-      `Are you sure you want to delete ${student.firstName} ${student.lastName}?`,
+      `Are you sure you want to permanently delete ${student.firstName} ${student.lastName}? This action cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -66,21 +68,24 @@ export default function AdminStudentsScreen() {
     );
   }
 
+  function openDetail(student: Student) {
+    setDetail({
+      title: `${student.firstName} ${student.lastName}`,
+      rows: [
+        { label: 'Student ID', value: String(student.id) },
+        { label: 'Class', value: student.className || '—' },
+        { label: 'Gender', value: student.gender || '—' },
+        { label: 'Student Type', value: student.studentType || '—' },
+      ],
+    });
+  }
+
   function renderItem({ item }: { item: Student }) {
     const genderCategory = item.gender === 'MALE' ? 'info' as const : 'positive' as const;
     const genderLabel = item.gender === 'MALE' ? 'M' : item.gender === 'FEMALE' ? 'F' : null;
 
     return (
-      <GlassCard
-        style={styles.card}
-        onPress={() => {
-          Alert.alert(
-            `${item.firstName} ${item.lastName}`,
-            `Class: ${item.className}\nGender: ${item.gender || 'N/A'}\nType: ${item.studentType || 'N/A'}`,
-            [{ text: 'OK' }]
-          );
-        }}
-      >
+      <GlassCard style={styles.card}>
         <View style={styles.cardInner}>
           <Avatar name={`${item.firstName} ${item.lastName}`} size={44} />
           <View style={styles.cardBody}>
@@ -93,15 +98,10 @@ export default function AdminStudentsScreen() {
             </Text>
           </View>
           {genderLabel && <CategoryBadge category={genderCategory} label={genderLabel} size="sm" showPulse={false} />}
-          <TouchableOpacity
-            onPress={() => handleDelete(item)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={styles.deleteBtn}
-          >
-            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: CATEGORY.negative.tintBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 14, color: CATEGORY.negative.icon, fontWeight: '700' }}>×</Text>
-            </View>
-          </TouchableOpacity>
+          <OverflowMenu
+            onView={() => openDetail(item)}
+            onDelete={() => handleDelete(item)}
+          />
         </View>
       </GlassCard>
     );
@@ -110,6 +110,7 @@ export default function AdminStudentsScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
       <AuroraBackground />
+      <UserDetailModal visible={!!detail} user={detail} onClose={() => setDetail(null)} />
       <ScreenHeader
         title="Students"
         subtitle={`${students.length} registered`}
@@ -154,5 +155,4 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1 },
   name: { fontSize: FONT.md, fontWeight: '600' },
   meta: { fontSize: FONT.sm, marginTop: 2 },
-  deleteBtn: { marginLeft: SPACING.sm },
 });

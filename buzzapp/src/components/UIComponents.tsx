@@ -26,6 +26,7 @@ import {
   School, Fingerprint, Calendar, TrendingUp, Flame, Mail, MessageSquare,
   LogOut, Menu, X, Plus, Minus, Check, CircleDot, Shield, MapPin,
   ClipboardList, UserCheck, Activity, BookOpen, Award, Star, Heart,
+  MoreVertical, Trash2,
 } from 'lucide-react-native';
 
 // ─── Lucide Icon Map (for backward-compat string-based icon usage) ───
@@ -119,6 +120,9 @@ const LUCIDE_MAP: Record<string, any> = {
   'star': Star,
   'heart-outline': Heart,
   'heart': Heart,
+  'more-vertical': MoreVertical,
+  'trash-outline': Trash2,
+  'trash': Trash2,
   'bar-chart-outline': BarChart3,
   'bar-chart': BarChart3,
   'finger-print-outline': Fingerprint,

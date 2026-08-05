@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { TabBarAwareFlatList } from '../../src/components/TabBarAwareFlatList';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, SPACING, FONT, CATEGORY } from '../../src/context/ThemeContext';
+import { useTheme, SPACING, FONT } from '../../src/context/ThemeContext';
 import { ScreenHeader, EmptyState, Avatar, GlassCard, AuroraBackground } from '../../src/components/UIComponents';
+import { OverflowMenu, UserDetailModal, type UserInfo } from '../../src/components/AdminUserMenu';
 import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 interface Teacher {
@@ -18,6 +19,7 @@ export default function AdminTeachersScreen() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [detail, setDetail] = useState<UserInfo | null>(null);
 
   const fetchTeachers = useCallback(async () => {
     try {
@@ -45,7 +47,7 @@ export default function AdminTeachersScreen() {
   function handleDelete(teacher: Teacher) {
     Alert.alert(
       'Delete Teacher',
-      `Are you sure you want to delete ${teacher.username}?`,
+      `Are you sure you want to permanently delete ${teacher.username}? This action cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -64,6 +66,17 @@ export default function AdminTeachersScreen() {
     );
   }
 
+  function openDetail(teacher: Teacher) {
+    setDetail({
+      title: teacher.username,
+      rows: [
+        { label: 'Teacher ID', value: String(teacher.id) },
+        { label: 'Email', value: teacher.email || '—' },
+        { label: 'Class', value: teacher.className || 'No class assigned' },
+      ],
+    });
+  }
+
   function renderItem({ item }: { item: Teacher }) {
     return (
       <GlassCard style={styles.card}>
@@ -78,15 +91,10 @@ export default function AdminTeachersScreen() {
             </Text>
             <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>{item.email}</Text>
           </View>
-          <TouchableOpacity
-            onPress={() => handleDelete(item)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={styles.deleteBtn}
-          >
-            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: CATEGORY.negative.tintBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 14, color: CATEGORY.negative.icon, fontWeight: '700' }}>×</Text>
-            </View>
-          </TouchableOpacity>
+          <OverflowMenu
+            onView={() => openDetail(item)}
+            onDelete={() => handleDelete(item)}
+          />
         </View>
       </GlassCard>
     );
@@ -95,6 +103,7 @@ export default function AdminTeachersScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
       <AuroraBackground />
+      <UserDetailModal visible={!!detail} user={detail} onClose={() => setDetail(null)} />
       <ScreenHeader
         title="Teachers"
         subtitle={`${teachers.length} registered`}
@@ -139,5 +148,4 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1 },
   name: { fontSize: FONT.md, fontWeight: '600' },
   meta: { fontSize: FONT.sm, marginTop: 2 },
-  deleteBtn: { marginLeft: SPACING.sm },
 });

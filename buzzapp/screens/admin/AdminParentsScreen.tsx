@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { TabBarAwareFlatList } from '../../src/components/TabBarAwareFlatList';
 import { attendanceApi } from '../../src/services/api';
-import { useTheme, SPACING, FONT, CATEGORY } from '../../src/context/ThemeContext';
+import { useTheme, SPACING, FONT } from '../../src/context/ThemeContext';
 import { ScreenHeader, EmptyState, Avatar, GlassCard, AuroraBackground } from '../../src/components/UIComponents';
+import { OverflowMenu, UserDetailModal, type UserInfo } from '../../src/components/AdminUserMenu';
 import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 
 interface Parent {
@@ -18,6 +19,7 @@ export default function AdminParentsScreen() {
   const [parents, setParents] = useState<Parent[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [detail, setDetail] = useState<UserInfo | null>(null);
 
   const fetchParents = useCallback(async () => {
     try {
@@ -45,7 +47,7 @@ export default function AdminParentsScreen() {
   function handleDelete(parent: Parent) {
     Alert.alert(
       'Delete Parent',
-      `Are you sure you want to delete ${parent.firstName} ${parent.lastName}?`,
+      `Are you sure you want to permanently delete ${parent.firstName} ${parent.lastName}? This action cannot be undone.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -64,6 +66,17 @@ export default function AdminParentsScreen() {
     );
   }
 
+  function openDetail(parent: Parent) {
+    const name = `${parent.firstName} ${parent.lastName}`.trim() || 'Unnamed Parent';
+    setDetail({
+      title: name,
+      rows: [
+        { label: 'Parent ID', value: String(parent.id) },
+        { label: 'Phone', value: parent.phone || 'No phone on file' },
+      ],
+    });
+  }
+
   function renderItem({ item }: { item: Parent }) {
     const name = `${item.firstName} ${item.lastName}`.trim() || 'Unnamed Parent';
     return (
@@ -76,15 +89,10 @@ export default function AdminParentsScreen() {
               {item.phone ? `Phone: ${item.phone}` : 'No phone on file'}
             </Text>
           </View>
-          <TouchableOpacity
-            onPress={() => handleDelete(item)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={styles.deleteBtn}
-          >
-            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: CATEGORY.negative.tintBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 14, color: CATEGORY.negative.icon, fontWeight: '700' }}>×</Text>
-            </View>
-          </TouchableOpacity>
+          <OverflowMenu
+            onView={() => openDetail(item)}
+            onDelete={() => handleDelete(item)}
+          />
         </View>
       </GlassCard>
     );
@@ -93,6 +101,7 @@ export default function AdminParentsScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.bgApp }]}>
       <AuroraBackground />
+      <UserDetailModal visible={!!detail} user={detail} onClose={() => setDetail(null)} />
       <ScreenHeader
         title="Parents"
         subtitle={`${parents.length} registered`}
@@ -137,5 +146,4 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1 },
   name: { fontSize: FONT.md, fontWeight: '600' },
   meta: { fontSize: FONT.sm, marginTop: 2 },
-  deleteBtn: { marginLeft: SPACING.sm },
 });
