@@ -120,19 +120,19 @@ export default function StudentExeatScreen() {
                 </GlassCard>
 
                 <Text style={{ fontSize: FONT.cardLabel, fontWeight: '800', color: colors.labelMuted, letterSpacing: 1, marginBottom: SPACING.md, marginLeft: SPACING.xs }}>REASON FOR EXEAT</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.xl }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: SPACING.sm, marginBottom: SPACING.xl }}>
                   {REASONS.map(reason => {
                     const isActive = selectedReason === reason.id;
                     return (
                       <GlassCard
                         key={reason.id}
-                        style={{ width: '47%', alignItems: 'center', borderWidth: isActive ? 2 : 1, borderColor: isActive ? CATEGORY.positive.ring : colors.glassBorder }}
+                        style={{ width: '48%', alignItems: 'center', padding: SPACING.md, borderWidth: isActive ? 2 : 1, borderColor: isActive ? CATEGORY.positive.ring : colors.glassBorder }}
                         onPress={() => setSelectedReason(reason.id)}
                       >
                         <View style={{ width: 44, height: 44, borderRadius: RADIUS.md, backgroundColor: isActive ? CATEGORY.positive.icon : colors.bgInput, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.sm }}>
                           {(() => { const Ic = resolveIcon(reason.icon); return <Ic size={20} color={isActive ? '#FFFFFF' : colors.textSecondary} />; })()}
                         </View>
-                        <Text style={{ fontSize: FONT.sm, fontWeight: isActive ? '700' : '500', color: isActive ? CATEGORY.positive.icon : colors.textPrimary, textAlign: 'center' }}>
+                        <Text numberOfLines={2} style={{ fontSize: FONT.sm, fontWeight: isActive ? '700' : '500', color: isActive ? CATEGORY.positive.icon : colors.textPrimary, textAlign: 'center' }}>
                           {reason.label}
                         </Text>
                       </GlassCard>

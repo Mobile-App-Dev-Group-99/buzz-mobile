@@ -74,10 +74,10 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
             ].map((stat, i) => {
               const cat = CATEGORY[stat.category];
               return (
-                <View key={i} style={{ flex: 1, backgroundColor: cat.tintBg, borderRadius: RADIUS.lg, padding: SPACING.md, alignItems: 'center' }}>
+                <View key={i} style={{ flex: 1, minWidth: 0, backgroundColor: cat.tintBg, borderRadius: RADIUS.lg, padding: SPACING.md, alignItems: 'center' }}>
                   {(() => { const Ic = resolveIcon(stat.icon); return <Ic size={16} color={cat.icon} />; })()}
-                  <Text style={{ fontSize: FONT.md, fontWeight: '700', color: cat.icon, marginTop: 6, fontVariant: ['tabular-nums'] }}>{stat.val}</Text>
-                  <Text style={{ fontSize: FONT.xs, color: cat.icon, opacity: 0.8, marginTop: 2 }}>{stat.label}</Text>
+                  <Text style={{ fontSize: FONT.md, fontWeight: '700', color: cat.icon, marginTop: 6, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{stat.val}</Text>
+                  <Text style={{ fontSize: FONT.xs, color: cat.icon, opacity: 0.8, marginTop: 2 }} numberOfLines={1}>{stat.label}</Text>
                 </View>
               );
             })}
