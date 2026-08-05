@@ -103,7 +103,39 @@ export const notificationApi = {
     safetyApi.put(`/api/notification/recipient/${role}/${recipientId}/read-all`),
   registerDeviceToken: (data: { role: string; recipientId: number; token: string; platform: string }) =>
     safetyApi.post('/api/notification/device-token', data),
+  getPreferences: (role: string, recipientId: string) =>
+    attendanceApi.get('/api/notification/preferences', { params: { role, recipientId } }),
+  updatePreferences: (data: { role: string; recipientId: string; preferences: any[] }) =>
+    attendanceApi.put('/api/notification/preferences', data),
 };
+
+export const settingsApi = {
+  getSchoolInfo: () => authApi.get('/api/school/me'),
+  updateSchoolInfo: (data: { name: string; location: string; level: string }) =>
+    authApi.put('/api/school/me', data),
+  getSchoolSettings: () => attendanceApi.get('/api/school/settings'),
+  updateSchoolSettings: (data: {
+    arrivalCutoff?: string;
+    alertsAbsent?: boolean;
+    alertsLate?: boolean;
+    alertsExeat?: boolean;
+  }) => attendanceApi.put('/api/school/settings', data),
+};
+
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  authApi.post('/api/auth/change-password', { currentPassword, newPassword });
+
+export const reportEndpoints = {
+  attendance: `${ATTENDANCE_BASE}/api/admin/reports/attendance.csv`,
+  students: `${ATTENDANCE_BASE}/api/admin/reports/students.csv`,
+  exeats: `${SAFETY_BASE}/api/admin/reports/exeats.csv`,
+};
+
+export async function buildReportUrl(endpoint: string): Promise<string | null> {
+  const token = await SecureStore.getItemAsync('jwt_token');
+  if (!token) return null;
+  return `${endpoint}?token=${encodeURIComponent(token)}`;
+}
 
 export const selfService = {
   checkIn: () => attendanceApi.post('/api/attendance/self-checkin'),

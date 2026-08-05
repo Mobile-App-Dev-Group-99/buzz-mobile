@@ -1,21 +1,24 @@
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, ActivityIndicator, Alert, Modal, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { authApi } from '../../src/services/api';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme, SPACING, RADIUS, FONT, CATEGORY } from '../../src/context/ThemeContext';
 import { TabBarAwareScrollView } from '../../src/components/TabBarAwareScrollView';
-import { ScreenHeader, GlassCard, ListItem, PrimaryButton, Avatar, AuroraBackground, CategoryBadge, PasswordInput } from '../../src/components/UIComponents';
+import { ScreenHeader, GlassCard, ListItem, PrimaryButton, Avatar, AuroraBackground, CategoryBadge } from '../../src/components/UIComponents';
 import { BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
+import { ChangePasswordModal, NotificationSettingsModal, SchoolSettingsModal, AlertSettingsModal } from '../../src/components/ProfileModals';
 
 export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
+  const navigation = useNavigation<any>();
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [schoolId, setSchoolId] = useState('');
   const [loading, setLoading] = useState(true);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
+  const [showSchoolSettings, setShowSchoolSettings] = useState(false);
+  const [showAlertSettings, setShowAlertSettings] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -32,28 +35,6 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
   }, []);
 
   const name = username || email.split('@')[0] || 'Admin';
-
-  async function handleChangePassword() {
-    if (!newPassword || newPassword.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
-      return;
-    }
-    setChangingPassword(true);
-    try {
-      await authApi.post('/api/auth/admin/reset-password', {
-        email: email,
-        newPassword: newPassword,
-      });
-      setShowPasswordModal(false);
-      setNewPassword('');
-      Alert.alert('Success', 'Password updated successfully');
-    } catch (e: any) {
-      const msg = e?.response?.data?.message || 'Failed to change password';
-      Alert.alert('Error', msg);
-    } finally {
-      setChangingPassword(false);
-    }
-  }
 
   if (loading) {
     return (
@@ -93,35 +74,35 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
             iconCategory="info"
             title="School Settings"
             subtitle="Configure school info and gates"
-            onPress={() => Alert.alert('School Settings', 'School configuration will be available in a future update.')}
+            onPress={() => setShowSchoolSettings(true)}
           />
           <ListItem
             icon="alert-circle-outline"
             iconCategory="warning"
             title="Alert Settings"
             subtitle="Set absence and late thresholds"
-            onPress={() => Alert.alert('Alert Settings', 'Absence and late threshold settings will be available in a future update.')}
+            onPress={() => setShowAlertSettings(true)}
           />
           <ListItem
             icon="chatbubbles-outline"
             iconCategory="positive"
             title="SMS Fallback"
             subtitle="Enable SMS for non-smartphone parents"
-            onPress={() => Alert.alert('SMS Fallback', 'SMS alerts for parents without internet will be available in a future update.')}
+            onPress={() => setShowNotificationSettings(true)}
           />
           <ListItem
             icon="finger-print-outline"
             iconCategory="warning"
             title="Change Password"
             subtitle="Update admin password"
-            onPress={() => { setShowPasswordModal(true); setNewPassword(''); }}
+            onPress={() => setShowChangePassword(true)}
           />
           <ListItem
             icon="document-text-outline"
             iconCategory="positive"
             title="Export Reports"
             subtitle="Download attendance and exeat reports"
-            onPress={() => Alert.alert('Export Reports', 'Attendance and exeat report exports will be available in a future update.')}
+            onPress={() => navigation.navigate('Reports')}
           />
           <ListItem
             icon="help-circle-outline"
@@ -170,32 +151,10 @@ export default function AdminProfileScreen({ onLogout }: { onLogout?: () => void
         <View style={{ height: BOTTOM_NAV_CLEARANCE }} />
       </TabBarAwareScrollView>
 
-      <Modal visible={showPasswordModal} transparent animationType="fade">
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <GlassCard style={styles.modalCard}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Change Password</Text>
-            <Text style={[styles.modalSub, { color: colors.textSecondary }]}>Enter your new password</Text>
-            <PasswordInput
-              label="New Password"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="Min 6 characters"
-            />
-            <View style={styles.modalBtns}>
-              <TouchableOpacity style={[styles.modalCancel, { backgroundColor: colors.bgInput }]} onPress={() => setShowPasswordModal(false)}>
-                <Text style={[styles.modalCancelText, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalConfirm, { backgroundColor: colors.dark, opacity: changingPassword ? 0.6 : 1 }]}
-                onPress={handleChangePassword}
-                disabled={changingPassword}
-              >
-                <Text style={[styles.modalConfirmText, { color: colors.textInverse }]}>{changingPassword ? 'Saving...' : 'Save'}</Text>
-              </TouchableOpacity>
-            </View>
-          </GlassCard>
-        </View>
-      </Modal>
+      <ChangePasswordModal visible={showChangePassword} onClose={() => setShowChangePassword(false)} />
+      <NotificationSettingsModal visible={showNotificationSettings} onClose={() => setShowNotificationSettings(false)} />
+      <SchoolSettingsModal visible={showSchoolSettings} onClose={() => setShowSchoolSettings(false)} />
+      <AlertSettingsModal visible={showAlertSettings} onClose={() => setShowAlertSettings(false)} />
     </View>
   );
 }
@@ -245,13 +204,4 @@ const styles = StyleSheet.create({
   },
   cardPad: { paddingHorizontal: SPACING.xs, marginBottom: SPACING.xl },
   version: { fontSize: FONT.xs, textAlign: 'center', marginBottom: SPACING.md, marginTop: SPACING.lg },
-  modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 30 },
-  modalCard: { width: '100%', padding: SPACING.xxl },
-  modalTitle: { fontSize: FONT.lg, fontWeight: '700', marginBottom: SPACING.xs },
-  modalSub: { fontSize: FONT.sm, marginBottom: SPACING.xl },
-  modalBtns: { flexDirection: 'row', gap: SPACING.md, marginTop: SPACING.md },
-  modalCancel: { flex: 1, borderRadius: RADIUS.md, height: 52, alignItems: 'center', justifyContent: 'center' },
-  modalCancelText: { fontSize: FONT.md, fontWeight: '600' },
-  modalConfirm: { flex: 1, borderRadius: RADIUS.md, height: 52, alignItems: 'center', justifyContent: 'center' },
-  modalConfirmText: { fontSize: FONT.md, fontWeight: '600' },
 });

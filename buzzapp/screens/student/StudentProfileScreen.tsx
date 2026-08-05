@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../../src/services/api';
 import { useTheme, CATEGORY, SPACING, RADIUS, FONT, BOTTOM_NAV_CLEARANCE } from '../../src/context/ThemeContext';
 import { GlassCard, AuroraBackground, ScreenHeader, PrimaryButton, Avatar, resolveIcon } from '../../src/components/UIComponents';
+import { ChangePasswordModal, NotificationSettingsModal } from '../../src/components/ProfileModals';
 
 export default function StudentProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
@@ -12,6 +13,8 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
   const [email, setEmail] = useState('');
   const [termSummary, setTermSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -40,8 +43,8 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
   ];
 
   const settingsItems = [
-    { icon: 'notifications-outline', title: 'Notification Settings', sub: 'Manage your alerts', onPress: () => Alert.alert('Notification Settings', 'This feature will be available in a future update.') },
-    { icon: 'lock-closed-outline', title: 'Change Password', sub: 'Update your password', onPress: () => Alert.alert('Change Password', 'This feature will be available in a future update.') },
+    { icon: 'notifications-outline', title: 'Notification Settings', sub: 'Manage your alerts', onPress: () => setShowNotificationSettings(true) },
+    { icon: 'lock-closed-outline', title: 'Change Password', sub: 'Update your password', onPress: () => setShowChangePassword(true) },
     { icon: 'help-circle-outline', title: 'Help & Support', sub: 'Contact your school', onPress: () => Alert.alert('Help & Support', 'This feature will be available in a future update.') },
   ];
 
@@ -158,6 +161,8 @@ export default function StudentProfileScreen({ onLogout }: { onLogout?: () => vo
         />
         <Text style={{ fontSize: FONT.xs, color: colors.textMuted, textAlign: 'center', marginBottom: SPACING.lg, marginTop: SPACING.md }}>BuzzApp v1.5.0 · Group 99 · CodeQuest 2026</Text>
       </TabBarAwareScrollView>
+      <ChangePasswordModal visible={showChangePassword} onClose={() => setShowChangePassword(false)} />
+      <NotificationSettingsModal visible={showNotificationSettings} onClose={() => setShowNotificationSettings(false)} />
     </View>
   );
 }

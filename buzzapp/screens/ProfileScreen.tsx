@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { attendanceApi } from '../src/services/api';
 import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE } from '../src/context/ThemeContext';
 import { GlassCard, AnimatedIcon, AuroraBackground, ScreenHeader, Avatar, SectionHeader, ListItem, PrimaryButton } from '../src/components/UIComponents';
+import { ChangePasswordModal, NotificationSettingsModal } from '../src/components/ProfileModals';
 
 export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
@@ -12,6 +13,8 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const [children, setChildren] = useState<any[]>([]);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -35,9 +38,9 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
   ];
 
   const settingsItems = [
-    { icon: 'notifications-outline', category: 'warning' as const, title: 'Notification Settings', sub: 'Manage your alert preferences', onPress: () => Alert.alert('Notification Settings', 'Manage which alerts you receive for your children\u2019s attendance, exeats, and absences.') },
-    { icon: 'shield-outline', category: 'info' as const, title: 'Change Password', sub: 'Update your account password', onPress: () => Alert.alert('Change Password', 'Please contact your school administrator to change your password.') },
-    { icon: 'chatbubbles-outline', category: 'info' as const, title: 'SMS Fallback', sub: 'Enable SMS alerts for no internet', onPress: () => Alert.alert('SMS Fallback', 'SMS alerts for parents without internet will be available in a future update.') },
+    { icon: 'notifications-outline', category: 'warning' as const, title: 'Notification Settings', sub: 'Push, email & SMS alerts', onPress: () => setShowNotificationSettings(true) },
+    { icon: 'shield-outline', category: 'info' as const, title: 'Change Password', sub: 'Update your account password', onPress: () => setShowChangePassword(true) },
+    { icon: 'chatbubbles-outline', category: 'info' as const, title: 'SMS Fallback', sub: 'Enable SMS alerts for no internet', onPress: () => setShowNotificationSettings(true) },
     { icon: 'menu-outline', category: 'positive' as const, title: 'Language', sub: 'English', onPress: () => Alert.alert('Language', 'English\n\nAdditional languages will be supported in a future update.') },
     { icon: 'alert-circle-outline', category: 'warning' as const, title: 'Help & Support', sub: 'Contact your school admin', onPress: () => Alert.alert('Help & Support', 'BuzzApp v1.5\nGroup 99 · CodeQuest 2026\n\nFor support, contact your school administrator.') },
     { icon: 'document-text-outline', category: 'info' as const, title: 'Terms & Privacy Policy', sub: 'Read our policies', onPress: () => Alert.alert('Terms & Privacy Policy', 'By using BuzzApp, your data is handled in accordance with FERPA and local data protection regulations.\n\nFull policy coming soon.') },
@@ -178,6 +181,8 @@ export default function ProfileScreen({ onLogout }: { onLogout?: () => void }) {
           <Text style={[s.version, { color: colors.textMuted }]}>BuzzApp v1.5 · Group 99 · CodeQuest 2026</Text>
         </View>
       </TabBarAwareScrollView>
+      <ChangePasswordModal visible={showChangePassword} onClose={() => setShowChangePassword(false)} />
+      <NotificationSettingsModal visible={showNotificationSettings} onClose={() => setShowNotificationSettings(false)} />
     </View>
   );
 }

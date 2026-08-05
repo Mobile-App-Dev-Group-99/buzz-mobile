@@ -14,6 +14,7 @@ import {
   PrimaryButton,
   resolveIcon,
 } from '../../src/components/UIComponents';
+import { ChangePasswordModal, NotificationSettingsModal } from '../../src/components/ProfileModals';
 
 export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => void }) {
   const { colors, mode, setMode } = useTheme();
@@ -22,6 +23,8 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
   const [className, setClassName] = useState('');
   const [studentCount, setStudentCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -59,8 +62,8 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
 
   const settingsItems = [
     { icon: 'settings', title: 'Theme', sub: `Currently: ${themeLabel}`, onPress: cycleTheme },
-    { icon: 'notifications', title: 'Notification Settings', sub: 'Manage alert preferences', onPress: () => Alert.alert('Notification Settings', 'This feature will be available in a future update.') },
-    { icon: 'shield', title: 'Change Password', sub: 'Update your password', onPress: () => Alert.alert('Change Password', 'This feature will be available in a future update.') },
+    { icon: 'notifications', title: 'Notification Settings', sub: 'Manage alert preferences', onPress: () => setShowNotificationSettings(true) },
+    { icon: 'shield', title: 'Change Password', sub: 'Update your password', onPress: () => setShowChangePassword(true) },
     { icon: 'alert-circle', title: 'Help & Support', sub: 'Contact school admin', onPress: () => Alert.alert('Help & Support', 'This feature will be available in a future update.') },
     { icon: 'document-text', title: 'Terms & Privacy Policy', sub: 'Read our policies', onPress: () => Alert.alert('Terms & Privacy Policy', 'This feature will be available in a future update.') },
   ];
@@ -153,6 +156,8 @@ export default function TeacherProfileScreen({ onLogout }: { onLogout?: () => vo
           <Text style={{ fontSize: FONT.xs, color: colors.textMuted, textAlign: 'center', marginTop: SPACING.lg, marginBottom: SPACING.lg }}>BuzzApp v1.5 \u00B7 Group 99 \u00B7 CodeQuest 2026</Text>
         </View>
       </TabBarAwareScrollView>
+      <ChangePasswordModal visible={showChangePassword} onClose={() => setShowChangePassword(false)} />
+      <NotificationSettingsModal visible={showNotificationSettings} onClose={() => setShowNotificationSettings(false)} />
     </View>
   );
 }
