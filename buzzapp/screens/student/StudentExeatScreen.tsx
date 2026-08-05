@@ -189,7 +189,7 @@ export default function StudentExeatScreen() {
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.sm }}>
                         <AnimatedIcon iconName={config.icon} category={config.category} containerSize={36} containerRadius={10} size={18} staggerIndex={index} showGlow={false} showFloat={false} />
-                        <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>{item.reason || 'Exeat'}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 }}>{item.reason || 'Exeat'}</Text>
                       </View>
                       <CategoryBadge category={config.category} label={config.label} size="sm" />
                     </View>

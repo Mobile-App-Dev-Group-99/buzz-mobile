@@ -38,10 +38,6 @@ export default function StudentDashboardScreen() {
   const attendanceRate = termSummary?.attendancePercentage ? `${Math.round(termSummary.attendancePercentage)}%` : '—';
   const streak = termSummary?.currentStreak || 0;
 
-  const alreadyCheckedIn = !!latestEvent &&
-    latestEvent.scannedAt && new Date(latestEvent.scannedAt).toDateString() === new Date().toDateString() &&
-    (latestEvent.status === 'ARRIVED' || latestEvent.status === 'LATE');
-
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
@@ -75,28 +71,6 @@ export default function StudentDashboardScreen() {
           <ActivityIndicator size="large" color={colors.green} style={{ marginTop: 40 }} />
         ) : (
           <>
-            {alreadyCheckedIn ? (
-              <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
-                <AnimatedIcon iconName="checkmark-circle" category="positive" containerSize={40} containerRadius={12} size={20} showGlow={false} showFloat={false} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>Checked in today</Text>
-                  <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>
-                    {new Date(latestEvent.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {latestEvent.gate}
-                  </Text>
-                </View>
-                <CategoryBadge category="positive" label="DONE" size="sm" showPulse={false} />
-              </GlassCard>
-            ) : (
-              <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
-                <AnimatedIcon iconName="checkmark-circle" category="info" containerSize={40} containerRadius={12} size={20} showGlow={false} showFloat={false} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: FONT.sm, fontWeight: '600', color: colors.textPrimary }}>Not checked in yet</Text>
-                  <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>Attendance is recorded when you scan at the gate</Text>
-                </View>
-                <CategoryBadge category="info" label="PENDING" size="sm" showPulse={false} />
-              </GlassCard>
-            )}
-
             {latestEvent && (
               <GlassCard style={{ flexDirection: 'row', alignItems: 'center', gap: SPACING.md }}>
                 {(() => {
