@@ -39,6 +39,7 @@ import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScre
 import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
 import AdminRegisterTeacherScreen from './screens/admin/AdminRegisterTeacherScreen';
 import AdminAssignTeacherScreen from './screens/admin/AdminAssignTeacherScreen';
+import AdminEnrollScreen from './screens/admin/AdminEnrollScreen';
 import AdminReportsScreen from './screens/admin/AdminReportsScreen';
 import ParentExeatScreen from './screens/parent/ParentExeatScreen';
 import { attendanceApi, registerLogoutHandler, unregisterLogoutHandler } from './src/services/api';
@@ -232,6 +233,7 @@ function AdminActionsStack() {
       <AdminStack.Screen name="RegisterParent" component={AdminRegisterParentScreen} />
       <AdminStack.Screen name="RegisterTeacher" component={AdminRegisterTeacherScreen} />
       <AdminStack.Screen name="AssignClass" component={AdminAssignTeacherScreen} />
+      <AdminStack.Screen name="EnrollFingerprint" component={AdminEnrollScreen} />
     </AdminStack.Navigator>
   );
 }

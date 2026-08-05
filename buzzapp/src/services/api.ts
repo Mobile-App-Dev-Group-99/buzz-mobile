@@ -53,7 +53,18 @@ function makeClient(baseURL: string): AxiosInstance {
       return response;
     },
     async (error) => {
-      if (error.response?.status === 401) {
+      const cfg = error.config as AxiosRequestConfig & { _retries?: number };
+
+      const status = error.response?.status;
+      const canRetry = !error.response || status === 502 || status === 503;
+      if (cfg && canRetry && (cfg._retries ?? 0) < 2) {
+        cfg._retries = (cfg._retries ?? 0) + 1;
+        const delay = cfg._retries === 1 ? 15000 : 30000;
+        await new Promise((r) => setTimeout(r, delay));
+        return client.request(cfg);
+      }
+
+      if (status === 401) {
         try {
           await SecureStore.deleteItemAsync('jwt_token');
           await SecureStore.deleteItemAsync('user_role');
@@ -67,8 +78,6 @@ function makeClient(baseURL: string): AxiosInstance {
         await clearAllCache();
         _globalLogoutCallback?.();
       }
-
-      const cfg = error.config;
       if (cfg && (cfg.method || 'get').toUpperCase() === 'GET') {
         const cached = await getCache(cacheKey(cfg));
         if (cached !== null) {

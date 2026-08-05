@@ -10,6 +10,7 @@ const SCREEN_MAP: Record<string, string> = {
   parent: 'RegisterParent',
   teacher: 'RegisterTeacher',
   assign: 'AssignClass',
+  enroll: 'EnrollFingerprint',
 };
 
 const ACTIONS = [
@@ -17,6 +18,7 @@ const ACTIONS = [
   { id: 'parent', title: 'Register Parent', sub: 'Add a parent and link to students', icon: 'users', category: 'info' as CategoryKey },
   { id: 'teacher', title: 'Register Teacher', sub: 'Add a teacher account', icon: 'graduation-cap', category: 'warning' as CategoryKey },
   { id: 'assign', title: 'Assign Class', sub: 'Map a teacher to a class', icon: 'arrow-right-left', category: 'negative' as CategoryKey },
+  { id: 'enroll', title: 'Enroll Fingerprint', sub: 'Enroll students on the USB scanner', icon: 'finger-print', category: 'info' as CategoryKey },
 ];
 
 export default function AdminActionsScreen() {
