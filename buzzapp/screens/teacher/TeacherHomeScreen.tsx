@@ -190,8 +190,10 @@ export default function TeacherHomeScreen() {
             const Ic = resolveIcon(stat.icon);
             return (
               <GlassCard key={i} style={{ flex: 1, alignItems: 'center' }}>
-                <View style={{ width: 32, height: 32, borderRadius: RADIUS.sm, backgroundColor: cat.tintBg, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.sm }}>
-                  <Ic size={16} color={cat.icon} />
+                <View style={{ width: 36, height: 36, borderRadius: RADIUS.sm, backgroundColor: cat.tintBg, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.sm }}>
+                  <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                    <Ic size={16} color={cat.icon} />
+                  </View>
                 </View>
                 <Text style={{ fontSize: FONT.xl, fontWeight: '800', color: cat.icon, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{stat.value}</Text>
                 <Text style={{ fontSize: FONT.xs, color: colors.textSecondary, marginTop: 2 }}>{stat.label}</Text>
