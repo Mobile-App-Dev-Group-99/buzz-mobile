@@ -467,6 +467,7 @@ function AppInner() {
   return (
     <ThemedTabNavigator>
       <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Messages" component={MessagesScreen} />
       <Tab.Screen name="Exeats" component={ParentExeatScreen} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Results" component={ResultsScreen} />

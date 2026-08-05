@@ -37,7 +37,7 @@ export default function StudentDashboardScreen() {
   useEffect(() => { loadData(); }, [loadData]);
 
   const latestEvent = attendance.length > 0 ? attendance[0] : null;
-  const attendanceRate = termSummary?.percentage ? `${Math.round(termSummary.percentage)}%` : '—';
+  const attendanceRate = termSummary?.attendancePercentage ? `${Math.round(termSummary.attendancePercentage)}%` : '—';
   const streak = termSummary?.currentStreak || 0;
 
   const alreadyCheckedIn = !!latestEvent &&
