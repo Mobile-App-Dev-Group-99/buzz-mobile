@@ -2,7 +2,7 @@ import { StyleSheet, Text, View, TouchableOpacity, KeyboardAvoidingView, Platfor
 import { TabBarAwareScrollView } from '../src/components/TabBarAwareScrollView';
 import { useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { authApi } from '../src/services/api';
+import { authApi, attendanceApi } from '../src/services/api';
 import { useTheme, SPACING, RADIUS, FONT, CATEGORY } from '../src/context/ThemeContext';
 import { GlassCard, AnimatedIcon, AuroraBackground, FormInput, PasswordInput, PrimaryButton } from '../src/components/UIComponents';
 
@@ -31,6 +31,12 @@ export default function LoginScreen({ onLogin, onNavigateToOnboard, onNavigateTo
       await SecureStore.setItemAsync('user_school_id', String(me.schoolId));
       await SecureStore.setItemAsync('user_email', me.email);
       await SecureStore.setItemAsync('user_username', me.username);
+      if (role === 'STUDENT') {
+        try {
+          const meRes2 = await attendanceApi.get('/api/student/me', { headers: { Authorization: `Bearer ${token}` } });
+          if (meRes2.data?.id) await SecureStore.setItemAsync('student_id', String(meRes2.data.id));
+        } catch (e) { console.warn('Failed to fetch student profile:', e); }
+      }
       if (onLogin) onLogin(role as UserRole, me.username);
     } catch (e: any) {
       let msg = 'Login failed. Check your credentials.';

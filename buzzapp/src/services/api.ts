@@ -62,6 +62,7 @@ function makeClient(baseURL: string): AxiosInstance {
           await SecureStore.deleteItemAsync('user_email');
           await SecureStore.deleteItemAsync('user_username');
           await SecureStore.deleteItemAsync('parent_id');
+          await SecureStore.deleteItemAsync('student_id');
         } catch (_) {}
         await clearAllCache();
         _globalLogoutCallback?.();
@@ -90,6 +91,18 @@ export const biometricApi = {
   verify: (slotId: number) => attendanceApi.post('/api/biometric/verify', { slotId }),
   register: (studentId: number, template: string, slotId?: number) =>
     attendanceApi.post('/api/biometric/register', { studentId, template, slotId }),
+};
+
+export const notificationApi = {
+  getForRecipient: (role: string, recipientId: string) =>
+    safetyApi.get(`/api/notification/recipient/${role}/${recipientId}`),
+  getUnreadCount: (role: string, recipientId: string) =>
+    safetyApi.get(`/api/notification/recipient/${role}/${recipientId}/unread-count`),
+  markRead: (id: number) => safetyApi.put(`/api/notification/${id}/read`),
+  markAllRead: (role: string, recipientId: string) =>
+    safetyApi.put(`/api/notification/recipient/${role}/${recipientId}/read-all`),
+  registerDeviceToken: (data: { role: string; recipientId: number; token: string; platform: string }) =>
+    safetyApi.post('/api/notification/device-token', data),
 };
 
 export const selfService = {

@@ -10,6 +10,8 @@ import { ThemeProvider, useTheme, ThemeColors, CATEGORY, SPACING, RADIUS, FONT, 
 import { GlassCard, AnimatedIcon, AuroraBackground, CategoryBadge, resolveIcon } from './src/components/UIComponents';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withRepeat, withTiming, Easing, cancelAnimation } from 'react-native-reanimated';
 import { TabBarVisibilityProvider, useTabBarVisibility } from './src/context/TabBarVisibilityContext';
+import { NotificationsProvider, useNotifications } from './src/context/NotificationsContext';
+import { registerForPushNotificationsAsync } from './src/services/notifications';
 import { TabBarAwareScrollView } from './src/components/TabBarAwareScrollView';
 import { NetworkProvider } from './src/context/NetworkContext';
 import { OfflineBanner } from './src/components/OfflineBanner';
@@ -65,7 +67,7 @@ function getTabConfig(name: string): { icon: string; label: string } {
 }
 
 // ─── Animated Tab Icon ───
-function TabIcon({ iconName, focused, colors }: { iconName: string; focused: boolean; colors: ThemeColors }) {
+function TabIcon({ iconName, focused, colors, badge }: { iconName: string; focused: boolean; colors: ThemeColors; badge?: number }) {
   const scale = useSharedValue(focused ? 1 : 0);
   const pillOpacity = useSharedValue(focused ? 1 : 0);
 
@@ -91,6 +93,11 @@ function TabIcon({ iconName, focused, colors }: { iconName: string; focused: boo
       <Animated.View style={iconStyle}>
         <Ic size={20} color={focused ? '#FFFFFF' : colors.navInactive} strokeWidth={focused ? 2.4 : 1.8} />
       </Animated.View>
+      {badge && badge > 0 ? (
+        <View style={[navStyles.badge, { backgroundColor: CATEGORY.negative.icon }]}>
+          <Text style={navStyles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -99,6 +106,7 @@ function TabIcon({ iconName, focused, colors }: { iconName: string; focused: boo
 function FloatingTabBar({ state, navigation, colors }: any) {
   const { routes, index } = state;
   const { tabBarTranslateY } = useTabBarVisibility();
+  const { unreadCount } = useNotifications();
 
   const animatedWrapStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: tabBarTranslateY.value }],
@@ -110,6 +118,7 @@ function FloatingTabBar({ state, navigation, colors }: any) {
         {routes.map((route: any, i: number) => {
           const focused = i === index;
           const config = getTabConfig(route.name);
+          const badge = route.name === 'Alerts' ? unreadCount : 0;
           return (
             <TouchableOpacity
               key={route.name}
@@ -117,7 +126,7 @@ function FloatingTabBar({ state, navigation, colors }: any) {
               onPress={() => navigation.navigate(route.name)}
               activeOpacity={0.7}
             >
-              <TabIcon iconName={config.icon} focused={focused} colors={colors} />
+              <TabIcon iconName={config.icon} focused={focused} colors={colors} badge={badge} />
               <Text style={[navStyles.label, { color: focused ? colors.textPrimary : colors.navInactive, fontWeight: focused ? '800' : '500' }]}>
                 {config.label}
               </Text>
@@ -149,6 +158,20 @@ const navStyles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: CATEGORY.positive.icon,
   },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
   label: { fontSize: FONT.navLabel, letterSpacing: 0.2 },
 });
 
@@ -215,6 +238,7 @@ function AdminActionsStack() {
 // ─── Parent HomeScreen (inline) ───
 function HomeScreen() {
   const { colors } = useTheme();
+  const { refreshRecipient } = useNotifications();
   const [children, setChildren] = useState<any[]>([]);
   const [selectedChild, setSelectedChild] = useState<number>(0);
   const [childAttendance, setChildAttendance] = useState<any[]>([]);
@@ -226,13 +250,17 @@ function HomeScreen() {
         const res = await attendanceApi.get('/api/parent/me/children');
         const kids = res.data.children || res.data || [];
         const parentData = res.data.parent;
-        if (parentData?.parentId) await SecureStore.setItemAsync('parent_id', String(parentData.parentId));
+        if (parentData?.parentId) {
+          await SecureStore.setItemAsync('parent_id', String(parentData.parentId));
+          registerForPushNotificationsAsync();
+          refreshRecipient();
+        }
         setChildren(kids);
         if (kids.length > 0) setSelectedChild(kids[0].id);
       } catch (e) { console.warn('Failed:', e); }
       setLoading(false);
     })();
-  }, []);
+  }, [refreshRecipient]);
 
   useEffect(() => {
     if (!selectedChild) return;
@@ -390,10 +418,12 @@ export default function App() {
     <SafeAreaProvider>
       <NetworkProvider>
         <ThemeProvider>
-          <View style={{ flex: 1 }}>
-            <OfflineBanner />
-            <AppInner />
-          </View>
+          <NotificationsProvider>
+            <View style={{ flex: 1 }}>
+              <OfflineBanner />
+              <AppInner />
+            </View>
+          </NotificationsProvider>
         </ThemeProvider>
       </NetworkProvider>
     </SafeAreaProvider>
@@ -402,6 +432,7 @@ export default function App() {
 
 function AppInner() {
   const { colors } = useTheme();
+  const { refreshRecipient } = useNotifications();
   const [user, setUser] = useState<LoggedInUser | null>(null);
   const [authScreen, setAuthScreen] = useState<'login' | 'onboard' | 'forgot'>('login');
 
@@ -417,11 +448,17 @@ function AppInner() {
   const handleLogin = useCallback((role: UserRole, name: string) => setUser({ role, name }), []);
 
   const handleLogout = useCallback(async () => {
-    const keys = ['jwt_token', 'user_role', 'user_id', 'user_school_id', 'user_email', 'user_username', 'parent_id'];
+    const keys = ['jwt_token', 'user_role', 'user_id', 'user_school_id', 'user_email', 'user_username', 'parent_id', 'student_id'];
     for (const key of keys) await SecureStore.deleteItemAsync(key);
     setUser(null);
     setAuthScreen('login');
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    registerForPushNotificationsAsync();
+    refreshRecipient();
+  }, [user, refreshRecipient]);
 
   useEffect(() => {
     registerLogoutHandler(handleLogout);
@@ -441,6 +478,7 @@ function AppInner() {
       <Tab.Screen name="Attendance" component={TeacherHomeScreen} />
       <Tab.Screen name="Exeats" component={TeacherExeatScreen} />
       <Tab.Screen name="Student" component={TeacherStudentProfileScreen} />
+      <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile">{() => <TeacherProfileScreen onLogout={handleLogout} />}</Tab.Screen>
     </ThemedTabNavigator>
   );
@@ -449,6 +487,7 @@ function AppInner() {
     <ThemedTabNavigator>
       <Tab.Screen name="Home" component={StudentDashboardScreen} />
       <Tab.Screen name="Exeat" component={StudentExeatScreen} />
+      <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile">{() => <StudentProfileScreen onLogout={handleLogout} />}</Tab.Screen>
     </ThemedTabNavigator>
   );
@@ -459,6 +498,7 @@ function AppInner() {
       <Tab.Screen name="Students" component={AdminStudentsScreen} />
       <Tab.Screen name="Actions" component={AdminActionsStack} />
       <Tab.Screen name="Reports" component={AdminReportsScreen} />
+      <Tab.Screen name="Alerts" component={NotificationsScreen} />
       <Tab.Screen name="Profile">{() => <AdminProfileScreen onLogout={handleLogout} />}</Tab.Screen>
     </ThemedTabNavigator>
   );

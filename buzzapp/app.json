@@ -26,7 +26,13 @@
     "plugins": [
       "expo-secure-store",
       "./plugins/withFingerprint",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#16A34A"
+        }
+      ]
     ],
     "extra": {
       "eas": {

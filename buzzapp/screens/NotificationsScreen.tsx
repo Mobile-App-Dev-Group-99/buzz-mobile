@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { useState, useCallback } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, RefreshControl } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { TabBarAwareScrollView } from '../src/components/TabBarAwareScrollView';
-import * as SecureStore from 'expo-secure-store';
-import { safetyApi } from '../src/services/api';
+import { notificationApi } from '../src/services/api';
+import { useNotifications } from '../src/context/NotificationsContext';
 import { useTheme, SPACING, RADIUS, FONT, CATEGORY, BOTTOM_NAV_CLEARANCE, CategoryKey } from '../src/context/ThemeContext';
 import { GlassCard, AnimatedIcon, AuroraBackground, ScreenHeader, EmptyState } from '../src/components/UIComponents';
 
@@ -24,32 +25,50 @@ function getCategoryConfig(type: string | null, message: string): { category: Ca
 
 export default function NotificationsScreen() {
   const { colors } = useTheme();
+  const { recipient, refresh } = useNotifications();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [parentId, setParentId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const loadNotifications = useCallback(async () => {
+    if (!recipient) {
+      setLoading(false);
+      return;
+    }
     try {
-      const pid = parentId || await SecureStore.getItemAsync('parent_id');
-      if (pid) {
-        if (!parentId) setParentId(pid);
-        const res = await safetyApi.get(`/api/notification/parent/${pid}`);
-        setNotifications(res.data || []);
-      }
+      const res = await notificationApi.getForRecipient(recipient.role, recipient.recipientId);
+      setNotifications(res.data || []);
     } catch (e) {
       console.warn('Failed to load notifications:', e);
     }
     setLoading(false);
-  }, [parentId]);
+    setRefreshing(false);
+  }, [recipient]);
 
-  useEffect(() => { loadNotifications(); }, [loadNotifications]);
+  useFocusEffect(
+    useCallback(() => {
+      loadNotifications();
+    }, [loadNotifications])
+  );
 
   async function handleMarkRead(id: number) {
     try {
-      await safetyApi.put(`/api/notification/${id}/read`);
+      await notificationApi.markRead(id);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+      refresh();
     } catch (e) {
       console.warn('Failed to mark read:', e);
+    }
+  }
+
+  async function handleMarkAllRead() {
+    if (!recipient) return;
+    try {
+      await notificationApi.markAllRead(recipient.role, recipient.recipientId);
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+      refresh();
+    } catch (e) {
+      console.warn('Failed:', e);
     }
   }
 
@@ -86,12 +105,7 @@ export default function NotificationsScreen() {
         rightElement={
           unreadCount > 0 ? (
             <TouchableOpacity
-              onPress={async () => {
-                try {
-                  await safetyApi.put(`/api/notification/parent/${parentId}/read-all`);
-                  setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-                } catch (e) { console.warn('Failed:', e); }
-              }}
+              onPress={handleMarkAllRead}
               style={[s.markAllBtn, { backgroundColor: colors.bgInput }]}
             >
               <Text style={[s.markAllText, { color: colors.textSecondary }]}>Mark all read</Text>
@@ -100,7 +114,20 @@ export default function NotificationsScreen() {
         }
       />
 
-      <TabBarAwareScrollView contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }}>
+      <TabBarAwareScrollView
+        contentContainerStyle={{ paddingHorizontal: SPACING.xl, paddingBottom: BOTTOM_NAV_CLEARANCE }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              loadNotifications();
+            }}
+            tintColor={colors.textSecondary}
+            colors={[colors.green]}
+          />
+        }
+      >
         {loading ? (
           <View style={s.loadingWrap}>
             <AnimatedIcon iconName="notifications" category="info" containerSize={48} containerRadius={14} size={24} />
