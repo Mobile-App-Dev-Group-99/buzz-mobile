@@ -180,4 +180,5 @@ export const adminApi = {
   getParents: (page = 0, size = 50) => attendanceApi.get(`/api/admin/parents?page=${page}&size=${size}`),
   updateParent: (id: number, data: any) => attendanceApi.put(`/api/admin/parent/${id}`, data),
   deleteParent: (id: number) => attendanceApi.delete(`/api/admin/parent/${id}`),
+  deleteTeacher: (id: number) => attendanceApi.delete(`/api/admin/teacher/${id}`),
 };

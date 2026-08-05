@@ -34,6 +34,8 @@ import StudentProfileScreen from './screens/student/StudentProfileScreen';
 import AdminDashboardScreen from './screens/admin/AdminDashboardScreen';
 import AdminProfileScreen from './screens/admin/AdminProfileScreen';
 import AdminStudentsScreen from './screens/admin/AdminStudentsScreen';
+import AdminTeachersScreen from './screens/admin/AdminTeachersScreen';
+import AdminParentsScreen from './screens/admin/AdminParentsScreen';
 import AdminActionsScreen from './screens/admin/AdminActionsScreen';
 import AdminRegisterStudentScreen from './screens/admin/AdminRegisterStudentScreen';
 import AdminRegisterParentScreen from './screens/admin/AdminRegisterParentScreen';
@@ -506,6 +508,8 @@ function AppInner() {
     <ThemedTabNavigator>
       <Tab.Screen name="Dashboard" component={AdminDashboardScreen} />
       <Tab.Screen name="Students" component={AdminStudentsScreen} />
+      <Tab.Screen name="Teachers" component={AdminTeachersScreen} />
+      <Tab.Screen name="Parents" component={AdminParentsScreen} />
       <Tab.Screen name="Actions" component={AdminActionsStack} />
       <Tab.Screen name="Reports" component={AdminReportsScreen} />
       <Tab.Screen name="Alerts" component={NotificationsScreen} />

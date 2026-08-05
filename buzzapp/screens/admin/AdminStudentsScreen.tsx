@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { StyleSheet, Text, View, ActivityIndicator, RefreshControl, Alert, TouchableOpacity } from 'react-native';
 import { TabBarAwareFlatList } from '../../src/components/TabBarAwareFlatList';
 import { attendanceApi, adminApi } from '../../src/services/api';
 import { useTheme, SPACING, FONT, CATEGORY } from '../../src/context/ThemeContext';
@@ -93,6 +93,15 @@ export default function AdminStudentsScreen() {
             </Text>
           </View>
           {genderLabel && <CategoryBadge category={genderCategory} label={genderLabel} size="sm" showPulse={false} />}
+          <TouchableOpacity
+            onPress={() => handleDelete(item)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={styles.deleteBtn}
+          >
+            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: CATEGORY.negative.tintBg, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 14, color: CATEGORY.negative.icon, fontWeight: '700' }}>×</Text>
+            </View>
+          </TouchableOpacity>
         </View>
       </GlassCard>
     );
@@ -145,4 +154,5 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1 },
   name: { fontSize: FONT.md, fontWeight: '600' },
   meta: { fontSize: FONT.sm, marginTop: 2 },
+  deleteBtn: { marginLeft: SPACING.sm },
 });
